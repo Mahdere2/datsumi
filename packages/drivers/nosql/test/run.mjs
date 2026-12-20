@@ -14,7 +14,13 @@ function run(command, args, options = {}) {
 }
 try {
   run("node", ["packages/drivers/sql/build.mjs"]);
-  run("docker", [...base, "up", "-d", "--wait", "--wait-timeout", "120"]);
+  try {
+    run("docker", [...base, "up", "-d", "--wait", "--wait-timeout", "120"]);
+  } catch (error) {
+    // Capture only the disposable fixtures' startup diagnostics before teardown.
+    spawnSync("docker", [...base, "logs", "--tail", "40"], { stdio: "inherit" });
+    throw error;
+  }
   const env = { ...process.env };
   for (const [id, port] of [
     ["mongodb", 27017],

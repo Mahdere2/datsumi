@@ -38,6 +38,11 @@ jobs:
           path: test-results/result-benchmark.json
   integration:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    # Isolate large database images on separate ephemeral disks.
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [installed, core, extended, nosql, remote]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -51,10 +56,17 @@ jobs:
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
-      - run: bun run package:extension
-      - run: python3 scripts/verify-package.py apps/extension/datsumi-*.vsix
-      - run: xvfb-run -a bun run test:minimum
-      - run: DATSUMI_TEST_GROUP=core bun run test:drivers
-      - run: DATSUMI_TEST_GROUP=extended bun run test:drivers
-      - run: bun run test:nosql
-      - run: bun run test:remote
+      - if: matrix.suite == 'installed'
+        run: bun run package:extension
+      - if: matrix.suite == 'installed'
+        run: python3 scripts/verify-package.py apps/extension/datsumi-*.vsix
+      - if: matrix.suite == 'installed'
+        run: xvfb-run -a bun run test:minimum
+      - if: matrix.suite == 'core'
+        run: DATSUMI_TEST_GROUP=core bun run test:drivers
+      - if: matrix.suite == 'extended'
+        run: DATSUMI_TEST_GROUP=extended bun run test:drivers
+      - if: matrix.suite == 'nosql'
+        run: bun run test:nosql
+      - if: matrix.suite == 'remote'
+        run: bun run test:remote
