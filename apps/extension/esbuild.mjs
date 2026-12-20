@@ -88,7 +88,9 @@ const options = {
     extension: "src/extension.ts",
     "sqlite-worker": "../../packages/drivers/sqlite/src/worker.ts",
   },
-  external: ["vscode"],
+  // ssh2 probes these optional host-specific accelerators in try/catch.
+  // Keep the universal VSIX on the same Node crypto fallback on every builder.
+  external: ["vscode", "cpu-features", "*/sshcrypto.node"],
   format: "cjs",
   logLevel: "info",
   minify: !watch,
