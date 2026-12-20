@@ -6,7 +6,7 @@ import * as vscode from "vscode";
 import type { ConnectionManager } from "../connections/ConnectionManager";
 import { saveEditDraft } from "../data/editDraft";
 import { saveResult } from "../data/files";
-import { resultSettings, defaultPageSize } from "../settings";
+import { resultSettings, defaultPageSize, userSetting } from "../settings";
 import type { QueryHistory } from "../sql/QueryHistory";
 import { compareResults } from "./compareResults";
 import { rowIdentity, editableResult, refreshedChanges, updateSnapshot } from "./editableResult";
@@ -18,7 +18,9 @@ import { initializeResultsWebview } from "./webview";
 export class QueryResultsViewProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   private view: vscode.WebviewView | undefined;
   private readonly subscriptions: vscode.Disposable[] = [];
-  private readonly store = new QueryResultsStore();
+  private readonly store = new QueryResultsStore(
+    Math.max(8, Math.min(128, userSetting<number>("results.maxRetainedMiB", 128))) * 1024 * 1024,
+  );
   private running = false;
   lastError: string | undefined;
   private pending:
@@ -127,8 +129,8 @@ export class QueryResultsViewProvider implements vscode.WebviewViewProvider, vsc
             return;
           }
           case "query/search":
-            this.store.search(message.resultId, message.text);
-            break;
+            void this.store.searchAsync(message.resultId, message.text).then(() => this.send());
+            return;
           case "query/sort":
             this.store.sort(message.resultId, message.sort);
             break;
@@ -157,11 +159,12 @@ export class QueryResultsViewProvider implements vscode.WebviewViewProvider, vsc
           await new Promise((resolve) => setTimeout(resolve, 0));
           if (token.isCancellationRequested)
             throw new Error("Copy cancelled. The clipboard was unchanged.");
-          const text = this.store.copy(
+          const text = await this.store.copyAsync(
             message.resultId,
             message.columns,
             message.headers,
             message.format,
+            () => token.isCancellationRequested,
           );
           await new Promise((resolve) => setTimeout(resolve, 0));
           if (token.isCancellationRequested)
@@ -174,7 +177,12 @@ export class QueryResultsViewProvider implements vscode.WebviewViewProvider, vsc
     }
   }
 
-  async execute(connectionId: string, text: string, newResult = false): Promise<void> {
+  async execute(
+    connectionId: string,
+    text: string,
+    newResult = false,
+    privateQuery = false,
+  ): Promise<void> {
     if (this.store.hasEdits()) {
       void vscode.window.showInformationMessage(
         "Commit or discard pending result edits before running another query.",
@@ -192,6 +200,7 @@ export class QueryResultsViewProvider implements vscode.WebviewViewProvider, vsc
     let id: string | undefined;
     const cancellation = new vscode.CancellationTokenSource();
     try {
+      const record = !privateQuery && (await this.history?.choosePrivacy(connectionId));
       await this.revealView();
       id = this.store.begin(
         connectionId,
@@ -228,39 +237,50 @@ export class QueryResultsViewProvider implements vscode.WebviewViewProvider, vsc
             }
           },
         );
-        this.history?.record(
-          connectionId,
-          text,
-          Math.round(performance.now() - started),
-          undefined,
-          {
-            language: this.connections.get(connectionId).family === "relational" ? "sql" : "json",
-            ...(result.kind === "table"
-              ? { rows: result.rows.length, truncated: result.truncated }
-              : {}),
-            ...(result.kind === "value" &&
-            result.value &&
-            typeof result.value === "object" &&
-            "changes" in result.value &&
-            typeof result.value.changes === "number"
-              ? { affected: result.value.changes }
-              : {}),
-          },
-        );
+        if (record)
+          this.history?.record(
+            connectionId,
+            text,
+            Math.round(performance.now() - started),
+            undefined,
+            {
+              language: this.connections.get(connectionId).family === "relational" ? "sql" : "json",
+              ...(result.kind === "table"
+                ? { rows: result.rows.length, truncated: result.truncated }
+                : {}),
+              ...(result.kind === "value" &&
+              result.value &&
+              typeof result.value === "object" &&
+              "changes" in result.value &&
+              typeof result.value.changes === "number"
+                ? { affected: result.value.changes }
+                : {}),
+            },
+          );
       } catch (error) {
-        this.history?.record(
-          connectionId,
-          text,
-          Math.round(performance.now() - started),
-          error instanceof Error ? error.message : String(error),
-          {
-            status: cancellation.token.isCancellationRequested ? "cancelled" : "error",
-            language: this.connections.get(connectionId).family === "relational" ? "sql" : "json",
-          },
-        );
+        if (record)
+          this.history?.record(
+            connectionId,
+            text,
+            Math.round(performance.now() - started),
+            error instanceof Error ? error.message : String(error),
+            {
+              status: cancellation.token.isCancellationRequested ? "cancelled" : "error",
+              language: this.connections.get(connectionId).family === "relational" ? "sql" : "json",
+            },
+          );
         throw error;
       }
-      this.store.complete(id, result);
+      this.store.complete(
+        id,
+        result.kind === "table"
+          ? {
+              ...result,
+              additionalResults: undefined,
+              durationMs: Math.round(performance.now() - started),
+            }
+          : result,
+      );
       this.store.page(id, 0, defaultPageSize());
       if (result.kind === "table" && result.additionalResults?.length) {
         for (const extra of result.additionalResults) {

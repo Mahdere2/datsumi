@@ -2,6 +2,32 @@
 import type { WebviewResponse } from "@datsumi/protocol";
 type Table = Extract<NonNullable<WebviewResponse["result"]>, { kind: "table" }>;
 export function QueryPlan({ table }: { table: Table }) {
+  if (table.columns[0] === "QUERY PLAN") {
+    return (
+      <section className="query-plan" aria-label="PostgreSQL query plan">
+        <p>PostgreSQL EXPLAIN · estimated costs and rows</p>
+        <ul>
+          {table.rows.map(([cell], index) => {
+            const line = typeof cell === "string" ? cell : JSON.stringify(cell ?? "");
+            const indent = line.length - line.trimStart().length;
+            const [operation, estimate] = line
+              .trim()
+              .replace(/^->\s*/, "")
+              .split(/\s+\(cost=/);
+            return (
+              <li key={line + "-" + index} style={{ marginLeft: Math.min(indent, 60) * 6 }}>
+                <span className={/Seq Scan/.test(line) ? "plan-scan" : "plan-search"}>
+                  {/Scan/.test(line) ? "SCAN" : /Join/.test(line) ? "JOIN" : "STEP"}
+                </span>
+                <code>{operation}</code>
+                {estimate && <small>cost={estimate.replace(/\)$/, "")}</small>}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  }
   const nodes = table.rows.map((row) => ({
     id: Number(row[0]),
     parent: Number(row[1]),

@@ -33,11 +33,17 @@ with zipfile.ZipFile(path) as archive:
     repository = manifest['repository']
     repository_path = repository['url'].removeprefix('https://github.com/').removesuffix('.git')
     image_base = 'https://raw.githubusercontent.com/' + repository_path + '/main/' + repository['directory'].strip('/') + '/'
-    assert len(image_urls) >= 4, 'Missing Marketplace logo or screenshots'
+    required_images = {'resources/datsumi.png', 'media/query-results.png', 'media/review-changes.png',
+                       'media/relationships.png', 'media/demo.gif'}
+    assert {image_base + name for name in required_images} <= set(image_urls), 'Missing Marketplace media'
     for image_url in image_urls:
         assert image_url.startswith(image_base), 'README image points outside the extension directory: ' + image_url
         asset = 'extension/' + image_url.removeprefix(image_base)
         assert asset in names, 'README image does not match a bundled asset: ' + image_url
+        if asset == 'extension/media/demo.gif':
+            demo = archive.read(asset)
+            assert demo.startswith(b'GIF89a') and demo.endswith(b';') and len(demo) < 1024 * 1024, 'Invalid demo'
+            continue
         assert archive.read(asset).startswith(b'\x89PNG\r\n\x1a\n'), 'README image must be a valid PNG asset: ' + image_url
     catalog = json.loads(archive.read('extension/dist/driver-catalog.json'))
     for artifact in catalog:

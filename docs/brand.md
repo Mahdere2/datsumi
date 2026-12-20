@@ -5,14 +5,14 @@
 Datsumi is a modern, minimalist database client for developers working across database technologies inside VS Code. Its interface should feel focused, native and thoughtfully designed.
 
 - Product name: **Datsumi**
-- Marketplace display name: **Datsumi — Database Explorer**
+- Marketplace display name: **Datsumi — SQL & NoSQL Database Client**
 - Descriptor: **Universal Database Explorer for VS Code**
 - Slogan: **Every database. One workspace.**
 - Closing line: **Less switching. More building.**
 
 ## Marketplace copy
 
-A modern, unified database client for VS Code. Explore, query, and manage SQL and NoSQL databases without leaving your editor.
+Free, open-source database client for PostgreSQL, MySQL, SQLite, MongoDB, Redis, DuckDB and more. Run SQL, edit data and explore schemas in VS Code.
 
 Datsumi brings your databases together in one clean workspace inside Visual Studio Code. Browse tables, documents, and keys; run SQL and JSON-based queries; inspect relationships; and manage connections using native editors and a focused results panel.
 

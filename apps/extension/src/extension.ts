@@ -24,6 +24,7 @@ import { promptCredential } from "./connections/credentialPrompt";
 import { CredentialService } from "./connections/CredentialService";
 import { SshHostTrust } from "./connections/SshHostTrust";
 import { createTunnelFactory } from "./connections/SshTunnel";
+import { workspaceCommands } from "./connections/workspaceCommands";
 import { DriverInstaller, parseCatalog } from "./drivers/DriverInstaller";
 import { DuckDbNativeInstaller } from "./drivers/DuckDbNativeInstaller";
 import { DataPanel } from "./results/DataPanel";
@@ -58,20 +59,22 @@ export function activate(context: ExtensionContext): void {
     promptCredential,
     `${vscode.env.remoteName ?? "local"}:${authority}`,
   );
-  const installer = readFile(
-    join(context.extensionPath, "dist", "driver-catalog.json"),
-    "utf8",
-  ).then(
-    (text) =>
-      new DriverInstaller(
-        join(context.globalStorageUri.fsPath, "drivers"),
-        parseCatalog(JSON.parse(text)),
-      ),
-  );
+  let installer: Promise<DriverInstaller> | undefined;
+  const getInstaller = () =>
+    (installer ??= readFile(
+      join(context.extensionPath, "dist", "driver-catalog.json"),
+      "utf8",
+    ).then(
+      (text) =>
+        new DriverInstaller(
+          join(context.globalStorageUri.fsPath, "drivers"),
+          parseCatalog(JSON.parse(text)),
+        ),
+    ));
   const nativeInstallers = new Map<string, DuckDbNativeInstaller>();
   async function installDriver(id: InstalledDriver, force = false): Promise<string> {
     ensureTrusted();
-    const store = await installer;
+    const store = await getInstaller();
     const existing = force ? undefined : await store.installed(id);
     const native = (worker: string) => {
       let instance = nativeInstallers.get(worker);
@@ -112,7 +115,7 @@ export function activate(context: ExtensionContext): void {
   }
   async function installDriverFile(id: InstalledDriver): Promise<string> {
     ensureTrusted();
-    const store = await installer;
+    const store = await getInstaller();
     const files = await vscode.window.showOpenDialog({
       title: `Install ${driverNames[id]} driver`,
       canSelectMany: false,
@@ -383,6 +386,16 @@ export function activate(context: ExtensionContext): void {
   async function openDiagram(id: string, focus?: string): Promise<void> {
     await results(id, focus ? `Relationships: ${focus}` : "Schema Relationships").diagram(focus);
   }
+  const commands = workspaceCommands(context, connections, chooseConnection, openSql, () =>
+    tree.refresh(),
+  );
+  register("datsumi.browseOnly", commands.browseOnly);
+  register("datsumi.setGroup", commands.setGroup);
+  register("datsumi.exploreSample", commands.exploreSample);
+  register("datsumi.saveQuery", commands.saveQuery);
+  register("datsumi.openSavedQuery", commands.openSavedQuery);
+  register("datsumi.deleteSavedQuery", commands.deleteSavedQuery);
+  register("datsumi.compareSchemas", commands.compareSchemas);
   registerConnectionCommands({
     register,
     context,
@@ -432,7 +445,7 @@ export function activate(context: ExtensionContext): void {
       { title: "Manage Database Support" },
     );
     if (!selected) return;
-    const store = await installer;
+    const store = await getInstaller();
     const action = await vscode.window.showQuickPick(
       ["Install or reinstall", "Install from driver file", "Remove"],
       {
@@ -716,7 +729,13 @@ export function activate(context: ExtensionContext): void {
     const id = await chooseConnection(node);
     if (!id) return;
     const settings = vscode.workspace.getConfiguration("datsumi"),
-      disabled = settings.get<string[]>("history.disabledConnections", []);
+      globalDisabled = settings.inspect<string[]>("history.disabledConnections")?.globalValue ?? [],
+      disabled = [
+        ...new Set([
+          ...globalDisabled,
+          ...settings.get<string[]>("history.disabledConnections", []),
+        ]),
+      ];
     const selection = await vscode.window.showQuickPick(
       [
         {
@@ -736,11 +755,18 @@ export function activate(context: ExtensionContext): void {
     const enable = selection.enable;
     await settings.update(
       "history.disabledConnections",
-      enable ? disabled.filter((value) => value !== id) : [...new Set([...disabled, id])],
-      vscode.workspace.workspaceFolders?.length
-        ? vscode.ConfigurationTarget.Workspace
-        : vscode.ConfigurationTarget.Global,
+      enable
+        ? globalDisabled.filter((value) => value !== id)
+        : [...new Set([...globalDisabled, id])],
+      vscode.ConfigurationTarget.Global,
     );
+    const legacy = settings.inspect<string[]>("history.disabledConnections")?.workspaceValue;
+    if (enable && legacy?.includes(id))
+      await settings.update(
+        "history.disabledConnections",
+        legacy.filter((value) => value !== id),
+        vscode.ConfigurationTarget.Workspace,
+      );
     void vscode.window.showInformationMessage(
       `Query history ${enable ? "enabled" : "disabled"} for ${connections.get(id).name}. Existing history is retained until cleared.`,
     );
@@ -876,7 +902,12 @@ export function activate(context: ExtensionContext): void {
   });
   register("datsumi.runQuery", () => runQuery(false));
   register("datsumi.runQueryNewResult", () => runQuery(false, true));
-  async function runQuery(explain: boolean, newResult = false): Promise<void> {
+  register("datsumi.runPrivate", () => runQuery(false, false, true));
+  async function runQuery(
+    explain: boolean,
+    newResult = false,
+    privateQuery = false,
+  ): Promise<void> {
     const editor = vscode.window.activeTextEditor;
     if (!editor || !["sql", "json"].includes(editor.document.languageId))
       throw new Error("Open a database query editor first.");
@@ -911,6 +942,7 @@ export function activate(context: ExtensionContext): void {
       newResult ||
         explain ||
         !vscode.workspace.getConfiguration("datsumi").get<boolean>("results.reuseTabs", true),
+      privateQuery,
     );
     if (editor.document.languageId === "sql") sql.diagnose(editor, text, queryResults.lastError);
     sql.invalidate(id);

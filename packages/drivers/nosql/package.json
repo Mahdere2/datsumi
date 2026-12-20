@@ -15,7 +15,7 @@
     "@datsumi/core": "workspace:*",
     "@datsumi/driver-api": "workspace:*",
     "@datsumi/driver-sql": "workspace:*",
-    "mongodb": "7.7.0",
+    "mongodb": "7.9.0",
     "redis": "6.3.0"
   }
 }

@@ -21,7 +21,7 @@
     "mysql2": "3.24.6",
     "oracledb": "26.0.0",
     "pg": "8.23.1",
-    "tedious": "19.2.0"
+    "tedious": "20.6.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.2",

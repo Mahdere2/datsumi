@@ -5,7 +5,7 @@ import type { QueryResult, RowChange, TableInfo } from "@datsumi/core";
 import * as vscode from "vscode";
 
 import { writeOutput, type OutputValidator } from "./outputFile";
-import { parseCsv, serializeResult } from "./serialization";
+import { parseCsv, parseJsonRows, serializeResult } from "./serialization";
 
 type Table = Extract<QueryResult, { kind: "table" }>;
 export async function saveResult(
@@ -61,13 +61,13 @@ export async function exportPath(
       : `${file.fsPath}.${format}`
     : undefined;
 }
-export async function importCsv(info: TableInfo): Promise<readonly RowChange[] | undefined> {
-  if (!info.editable) throw new Error("CSV import requires a writable table with a primary key.");
+export async function importRows(info: TableInfo): Promise<readonly RowChange[] | undefined> {
+  if (!info.editable) throw new Error("Import requires a writable table with a primary key.");
   const file = (
     await vscode.window.showOpenDialog({
-      title: "Import CSV — first row must contain column names",
+      title: "Import CSV or JSON rows",
       canSelectMany: false,
-      filters: { CSV: ["csv"] },
+      filters: { "CSV or JSON": ["csv", "json"] },
     })
   )?.[0];
   if (!file) return undefined;
@@ -76,6 +76,22 @@ export async function importCsv(info: TableInfo): Promise<readonly RowChange[] |
   const data = await readFile(file.fsPath);
   if (data.byteLength > 8 * 1024 * 1024)
     throw new Error("Import files up to 8 MiB in batches of 1,000 rows.");
+  if (extname(file.fsPath).toLowerCase() === ".json") {
+    const changes = parseJsonRows(
+      data.toString("utf8"),
+      info.columns.filter((c) => !c.generated).map((c) => c.name),
+    );
+    const choice = await vscode.window.showInformationMessage(
+      "Stage " +
+        changes.length +
+        " JSON rows for " +
+        info.name +
+        "? Review the SQL before committing.",
+      { modal: true },
+      "Stage rows",
+    );
+    return choice ? changes : undefined;
+  }
   const [headers, ...rows] = parseCsv(data.toString("utf8"));
   if (!headers?.length || !rows.length || rows.length > 1000)
     throw new Error("CSV must have a header and between 1 and 1,000 data rows.");

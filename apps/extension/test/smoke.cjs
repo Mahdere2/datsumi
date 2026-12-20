@@ -62,6 +62,9 @@ exports.run = async function () {
     );
     assert.equal(extension.packageJSON.version, process.env.DATSUMI_TEST_EXPECTED_VERSION);
   }
+  await vscode.workspace
+    .getConfiguration("datsumi")
+    .update("history.enabled", true, vscode.ConfigurationTarget.Global);
   let historyProvider;
   let resultsProvider;
   const registerResults = vscode.window.registerWebviewViewProvider;
@@ -74,8 +77,13 @@ exports.run = async function () {
     if (id === "datsumi.history") historyProvider = provider;
     return originalRegisterTree(id, provider);
   };
+  const activationStart = performance.now();
   try {
     await extension.activate();
+    writeFileSync(
+      join(process.env.DATSUMI_TEST_DIRECTORY, "activation-ms.txt"),
+      String(performance.now() - activationStart),
+    );
   } finally {
     vscode.window.registerTreeDataProvider = originalRegisterTree;
     vscode.window.registerWebviewViewProvider = registerResults;
@@ -1120,6 +1128,20 @@ exports.run = async function () {
       vscode.window.showErrorMessage = previousError;
       vscode.window.showInputBox = previousInput;
     }
+  }
+  if (process.env.DATSUMI_TEST_INSTALLED_ROOT) {
+    const before = (await historyProvider.getChildren()).length;
+    await vscode.commands.executeCommand("datsumi.exploreSample");
+    assert.match(vscode.window.activeTextEditor.document.getText(), /JOIN orders/);
+    await vscode.commands.executeCommand("datsumi.runPrivate");
+    assert.equal(resultsProvider.lastError, undefined);
+    assert.equal(
+      (await historyProvider.getChildren()).length,
+      before,
+      "Private sample query stays out of history",
+    );
+    await vscode.commands.executeCommand("datsumi.exploreSample");
+    assert.match(vscode.window.activeTextEditor.document.getText(), /JOIN orders/);
   }
   writeFileSync(join(process.env.DATSUMI_TEST_DIRECTORY, `${phase}.passed`), "ok");
   console.log(`Datsumi native smoke test passed: ${phase}`);

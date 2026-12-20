@@ -3,12 +3,16 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 
 import { extractNativeArchive } from "../apps/extension/src/drivers/DuckDbNativeInstaller.ts";
 
-const catalog = JSON.parse(
+const artifacts = JSON.parse(
   await readFile(
     new URL("../packages/drivers/duckdb/native-catalog.json", import.meta.url),
     "utf8",
   ),
 );
+const catalog = process.argv.includes("--linux-only")
+  ? artifacts.filter((item) => item.platform.startsWith("linux-"))
+  : artifacts;
+if (!catalog.length) throw new Error("No matching native artifacts.");
 const results = [];
 for (let offset = 0; offset < catalog.length; offset += 2) {
   const batch = await Promise.allSettled(

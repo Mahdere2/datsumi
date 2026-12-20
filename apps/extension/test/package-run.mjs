@@ -32,7 +32,7 @@ await writeFile(
     name: "datsumi-package-test",
     publisher: "local-test",
     version: "0.0.0",
-    engines: { vscode: "^1.138.0" },
+    engines: manifest.engines,
     main: "index.cjs",
     activationEvents: ["onStartupFinished"],
     license: "MIT",
@@ -104,6 +104,11 @@ async function launch(profile, test, phase, expected) {
   const directory = join(root, profile),
     workspace = join(directory, "workspace");
   await mkdir(workspace, { recursive: true });
+  await mkdir(join(directory, "user", "User"), { recursive: true });
+  await writeFile(
+    join(directory, "user", "User", "settings.json"),
+    JSON.stringify({ "datsumi.history.enabled": true }),
+  );
   // VS Code exposes a separate API object per extension. Stage ONLY test fixtures
   // under the installed target so provider instrumentation shares its API scope.
   // Production entrypoints, workers, resources and manifests are never replaced.
@@ -136,7 +141,7 @@ async function launch(profile, test, phase, expected) {
       DATSUMI_TEST_DIRECTORY: directory,
       DATSUMI_TEST_DEBUG_PORT: String(debugPort),
       DATSUMI_INSTALLED_TEST_FILE: join(tests, test),
-      DATSUMI_TEST_CAPTURE_DIR: join(extension, "media"),
+      DATSUMI_TEST_CAPTURE_DIR: process.env.DATSUMI_TEST_CAPTURE_DIR || join(extension, "media"),
       DATSUMI_TEST_INSTALLED_ROOT: join(directory, "extensions"),
       DATSUMI_LIFECYCLE_PHASE: phase,
       DATSUMI_TEST_EXPECTED_VERSION: expected,
@@ -164,6 +169,9 @@ try {
   }
   const report = {
     passed: true,
+    ...(screenshots || uiOnly
+      ? {}
+      : { activationMs: Number(await readFile(join(root, "fresh", "activation-ms.txt"), "utf8")) }),
     vscode: version.trim(),
     platform: process.platform,
     arch: process.arch,

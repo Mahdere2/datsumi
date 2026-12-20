@@ -5,6 +5,7 @@ import { QueryResultsStore } from "../apps/extension/src/results/QueryResultsSto
 
 const results = [];
 for (const [name, count, width, value] of [
+  ["staged", 12001, 2, "old"],
   ["long", 12001, 3, "value"],
   ["wide", 5000, 80, "value"],
   ["json", 1000, 8, JSON.stringify({ nested: { text: "x".repeat(1000), items: [1, 2, 3] } })],
@@ -25,6 +26,15 @@ for (const [name, count, width, value] of [
   start = performance.now();
   store.sort(id, { column: 0, direction: "desc" });
   const sortMs = performance.now() - start;
+  if (name === "staged")
+    store.stage(
+      id,
+      data.rows.slice(0, 1000).map(([column_0, column_1]) => ({
+        kind: "update",
+        original: { column_1, column_0 },
+        values: { column_1: "edited" },
+      })),
+    );
   start = performance.now();
   const copy = store.copy(
     id,
@@ -40,6 +50,7 @@ for (const [name, count, width, value] of [
     sortMs: Math.round(sortMs),
     copyMs: Math.round(performance.now() - start),
     clipboardBytes: Buffer.byteLength(copy),
+    processPeakMiB: Math.round(process.resourceUsage().maxRSS / 1024),
     rssDeltaMiB: Math.round((process.memoryUsage().rss - before) / 1048576),
   });
 }

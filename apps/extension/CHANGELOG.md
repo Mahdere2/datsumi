@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1 — 2026-12-20
+
+- Update database drivers and packaging dependencies to address security advisories.
+- Choose whether to save local query history, run a query privately, and opt in separately to production history and error excerpts.
+- Fix stale clipboard values and empty pages in filtered results. Speed up copying staged edits, make large copies cancellable, and reduce memory use during capture.
+- Explore a sample SQLite database, group connections, save query collections and compare schemas.
+- Add browse-only mode, JSON row import and PostgreSQL query plan visualization. Use database permissions for server-enforced read-only access.
+- Support VS Code 1.104.0 and newer. Avoid activating Datsumi just because a JSON file opens.
+
 ## 0.0.3 — 2026-11-19
 
 - Fix the Marketplace logo and screenshots by resolving README images from the extension directory in the monorepo.

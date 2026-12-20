@@ -28,6 +28,8 @@ interface Entry {
   offset: number;
   limit: number;
   sort: Sort | null;
+  pendingSearch?: symbol | undefined;
+  filteredRows?: Table["rows"] | undefined;
   sortedRows: Table["rows"] | undefined;
 }
 
@@ -88,7 +90,15 @@ export class QueryResultsStore {
   complete(id: string, result: QueryResult): void {
     const entry = this.find(id);
     if (!entry) return;
-    const bytes = new TextEncoder().encode(JSON.stringify(result)).byteLength;
+    let bytes = Buffer.byteLength(
+      JSON.stringify(result.kind === "table" ? { ...result, rows: [] } : result),
+    );
+    if (result.kind === "table") {
+      for (const [index, row] of result.rows.entries()) {
+        bytes += Buffer.byteLength(JSON.stringify(row)) + (index ? 1 : 0);
+        if (bytes > this.retainedByteBudget) break;
+      }
+    }
     const retained = this.entries.reduce(
       (total, item) => total + (item === entry ? 0 : item.resultBytes),
       0,
@@ -96,12 +106,13 @@ export class QueryResultsStore {
     if (retained + bytes > this.retainedByteBudget) {
       entry.busy = false;
       throw new Error(
-        "Retained results exceed the 128 MiB serialized-data budget. Close result tabs or narrow the query. Other result tabs and drafts were kept; the query was not replayed.",
+        `Retained results exceed the ${this.retainedByteBudget / 1048576} MiB serialized-data budget. Close result tabs or narrow the query. Other tabs and drafts were kept. The query was not replayed.`,
       );
     }
     entry.result = queryResultSchema.parse(result);
     entry.resultBytes = bytes;
     entry.busy = false;
+    entry.filteredRows = undefined;
     entry.sortedRows = undefined;
   }
   fail(id: string, message: string): void {
@@ -152,7 +163,8 @@ export class QueryResultsStore {
       limit > 500
     )
       return;
-    const lastOffset = Math.floor(Math.max(0, entry.result.rows.length - 1) / limit) * limit;
+    const lastOffset =
+      Math.floor(Math.max(0, (this.snapshot(id)?.rows.length ?? 0) - 1) / limit) * limit;
     entry.offset = Math.min(offset, lastOffset);
     entry.limit = limit;
   }
@@ -168,6 +180,7 @@ export class QueryResultsStore {
       return;
     entry.sort = sort;
     entry.offset = 0;
+    entry.filteredRows = undefined;
     entry.sortedRows = sort
       ? entry.result.rows
           .map((row, index) => ({ row, index }))
@@ -179,9 +192,36 @@ export class QueryResultsStore {
           .map((item) => item.row)
       : undefined;
   }
+  async searchAsync(id: string, text: string): Promise<void> {
+    const entry = this.find(id);
+    if (!entry || entry.result?.kind !== "table") return;
+    if (!text) return this.search(id, text);
+    const task = Symbol();
+    entry.pendingSearch = task;
+    const search = text.toLocaleLowerCase();
+    const rows = entry.sortedRows ?? entry.result.rows;
+    const filtered: Table["rows"] = [];
+    let started = performance.now();
+    for (let i = 0; i < rows.length; i++) {
+      if (i % 64 === 0 && performance.now() - started > 8) {
+        // oxlint-disable-next-line no-await-in-loop -- Keep the host responsive and stop superseded searches.
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        if (entry.pendingSearch !== task || this.find(id) !== entry) return;
+        if (entry.result?.kind !== "table" || (entry.sortedRows ?? entry.result.rows) !== rows)
+          return this.searchAsync(id, text);
+        started = performance.now();
+      }
+      const row = rows[i]!;
+      if (matches(row, search)) filtered.push(row);
+    }
+    this.search(id, text);
+    entry.filteredRows = filtered;
+  }
   search(id: string, text: string): void {
     const entry = this.find(id);
     if (entry) {
+      entry.filteredRows = undefined;
+      entry.pendingSearch = undefined;
       entry.search = text;
       entry.offset = 0;
     }
@@ -193,19 +233,38 @@ export class QueryResultsStore {
     const search = entry.search.toLocaleLowerCase();
     return {
       ...entry.result,
-      rows: search
-        ? rows.filter((row) =>
-            row.some((value) =>
-              (typeof value === "object" ? JSON.stringify(value) : String(value))
-                .toLocaleLowerCase()
-                .includes(search),
-            ),
-          )
-        : rows,
+      rows: search ? (entry.filteredRows ??= rows.filter((row) => matches(row, search))) : rows,
     };
   }
   /** Copy from the host snapshot, independent of the webview's current page. */
   copy(id: string, columns: readonly number[], headers: boolean, format: "tsv" | "json"): string {
+    const chunks = this.copyChunks(id, columns, headers, format);
+    let next = chunks.next();
+    while (!next.done) next = chunks.next();
+    return next.value;
+  }
+  async copyAsync(
+    id: string,
+    columns: readonly number[],
+    headers: boolean,
+    format: "tsv" | "json",
+    cancelled: () => boolean,
+  ): Promise<string> {
+    const chunks = this.copyChunks(id, columns, headers, format);
+    for (;;) {
+      if (cancelled()) throw new Error("Copy cancelled. The clipboard was unchanged.");
+      const next = chunks.next();
+      if (next.done) return next.value;
+      // oxlint-disable-next-line no-await-in-loop -- Yield between chunks to deliver cancellation.
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
+  }
+  private *copyChunks(
+    id: string,
+    columns: readonly number[],
+    headers: boolean,
+    format: "tsv" | "json",
+  ): Generator<void, string> {
     const entry = this.find(id);
     const table = this.snapshot(id);
     if (!entry || !table || entry.busy)
@@ -223,29 +282,40 @@ export class QueryResultsStore {
     )
       throw new Error("Invalid clipboard columns.");
     const names = columns.map((index) => table.columns[index]!);
-    const rows = table.rows.map((row) => {
-      const original = Object.fromEntries(
-        table.columns.map((name, index) => [name, row[index] ?? null]),
-      );
-      const change = entry.staged?.find(
-        (item) =>
-          item.kind === "update" && JSON.stringify(item.original) === JSON.stringify(original),
-      );
-      return columns.map((index) =>
-        change && table.columns[index]! in change.values
-          ? change.values[table.columns[index]!]!
-          : (row[index] ?? null),
-      );
-    });
-    const text =
-      format === "json"
-        ? JSON.stringify({ columns: names, rows }, null, 2)
-        : clipboardTsv(names, rows, headers);
-    if (new TextEncoder().encode(text).length > 64 * 1024 * 1024)
-      throw new Error(
-        "The selection exceeds the 64 MiB clipboard budget. Nothing was copied. Narrow the query or export the data.",
-      );
-    return text;
+    // Use the result's column order regardless of the order of properties in a draft.
+    const updates = new Map<string, NonNullable<Entry["staged"]>[number]["values"]>();
+    for (const change of entry.staged ?? []) {
+      if (change.kind === "update" && change.original)
+        updates.set(
+          JSON.stringify(table.columns.map((name) => change.original![name] ?? null)),
+          change.values,
+        );
+    }
+    const parts: string[] = [];
+    let bytes = 0;
+    function append(text: string) {
+      bytes += Buffer.byteLength(text);
+      if (bytes > 64 * 1024 * 1024)
+        throw new Error(
+          "The selection exceeds the 64 MiB clipboard budget. Nothing was copied. Narrow the query or export the data.",
+        );
+      parts.push(text);
+    }
+    if (format === "json") append('{"columns":' + JSON.stringify(names) + ',"rows":[');
+    else if (headers) append(clipboardTsv(names, [], true));
+    for (let i = 0; i < table.rows.length; i++) {
+      if (i && i % 512 === 0) yield;
+      const row = table.rows[i]!;
+      const values = updates.size ? updates.get(JSON.stringify(row)) : undefined;
+      const selected = columns.map((index) => {
+        const name = table.columns[index]!;
+        return values && Object.hasOwn(values, name) ? values[name]! : (row[index] ?? null);
+      });
+      if (format === "json") append((i ? "," : "") + JSON.stringify(selected));
+      else append((i || headers ? "\r\n" : "") + clipboardTsv(names, [selected], false));
+    }
+    if (format === "json") append("]}");
+    return parts.join("");
   }
   hasEdits(connectionId?: string): boolean {
     return this.entries.some(
@@ -322,9 +392,15 @@ export class QueryResultsStore {
       staged: entry?.staged,
       previewSql: entry?.previewSql,
       search: entry?.search,
-      mode: entry?.query.trimStart().toUpperCase().startsWith("EXPLAIN QUERY PLAN")
-        ? "plan"
-        : undefined,
+      mode:
+        entry?.query.trimStart().toUpperCase().startsWith("EXPLAIN QUERY PLAN") ||
+        (entry &&
+          /^EXPLAIN\s/i.test(entry.query) &&
+          table?.columns.length === 1 &&
+          table.columns[0] === "QUERY PLAN" &&
+          table.rows.length <= entry.limit)
+          ? "plan"
+          : undefined,
       activeResultId: entry?.id ?? null,
       sort: entry?.sort ?? null,
       tabs: this.entries.map((item) => ({
@@ -341,4 +417,12 @@ export class QueryResultsStore {
   private find(id: string): Entry | undefined {
     return this.entries.find((entry) => entry.id === id);
   }
+}
+
+function matches(row: Table["rows"][number], search: string) {
+  return row.some((value) =>
+    (typeof value === "object" ? JSON.stringify(value) : String(value))
+      .toLocaleLowerCase()
+      .includes(search),
+  );
 }

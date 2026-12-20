@@ -1,18 +1,45 @@
 {
   "name": "datsumi",
-  "displayName": "Datsumi — Database Explorer",
-  "version": "0.0.3",
+  "displayName": "Datsumi — SQL & NoSQL Database Client",
+  "version": "0.1.1",
   "private": true,
-  "description": "A modern, unified database client for VS Code. Explore, query, and manage SQL and NoSQL databases without leaving your editor.",
+  "description": "Free, open-source database client for PostgreSQL, MySQL, SQLite, MongoDB, Redis, DuckDB and more. Run SQL, edit data and explore schemas in VS Code.",
   "categories": [
-    "Other"
+    "Data Science",
+    "Other",
+    "Visualization"
   ],
   "keywords": [
+    "clickhouse",
+    "data viewer",
     "database",
+    "database client",
+    "database explorer",
+    "database management",
+    "duckdb",
+    "erd",
+    "libsql",
+    "mariadb",
+    "mongodb",
+    "mssql",
+    "mysql",
+    "neon",
     "nosql",
+    "open source",
+    "oracle",
+    "postgres",
     "postgresql",
+    "query editor",
+    "redis",
+    "schema explorer",
     "sql",
-    "sqlite"
+    "sql client",
+    "sql editor",
+    "sql server",
+    "sqlite",
+    "ssh tunnel",
+    "supabase",
+    "turso"
   ],
   "homepage": "https://github.com/Philipp-Manhart/datsumi#readme",
   "bugs": {
@@ -51,10 +78,10 @@
   "devDependencies": {
     "@types/node": "^26.6.2",
     "@types/ssh2": "1.15.6",
-    "@types/vscode": "^1.138.0",
+    "@types/vscode": "1.104.0",
     "@vscode/vsce": "^4.0.0",
     "esbuild": "^0.28.2",
-    "vite": "^8.3.5"
+    "vite": "^8.3.7"
   },
   "contributes": {
     "viewsContainers": {
@@ -338,6 +365,46 @@
         "title": "Help and Privacy…",
         "category": "Datsumi",
         "icon": "$(question)"
+      },
+      {
+        "command": "datsumi.exploreSample",
+        "title": "Explore a Sample Database",
+        "category": "Datsumi"
+      },
+      {
+        "command": "datsumi.setGroup",
+        "title": "Move Connection to Group",
+        "category": "Datsumi"
+      },
+      {
+        "command": "datsumi.runPrivate",
+        "title": "Run Query Without History",
+        "category": "Datsumi"
+      },
+      {
+        "command": "datsumi.compareSchemas",
+        "title": "Compare Database Schemas",
+        "category": "Datsumi"
+      },
+      {
+        "command": "datsumi.saveQuery",
+        "title": "Save Query to Collection",
+        "category": "Datsumi"
+      },
+      {
+        "command": "datsumi.openSavedQuery",
+        "title": "Open Saved Query",
+        "category": "Datsumi"
+      },
+      {
+        "command": "datsumi.deleteSavedQuery",
+        "title": "Delete Saved Query",
+        "category": "Datsumi"
+      },
+      {
+        "command": "datsumi.browseOnly",
+        "title": "Toggle Browse-Only Mode",
+        "category": "Datsumi"
       }
     ],
     "menus": {
@@ -578,13 +645,23 @@
           "command": "datsumi.toggleHistory",
           "when": "view == datsumi.connections && viewItem =~ /^connection(\\.sqlite)?$/",
           "group": "navigation@9"
+        },
+        {
+          "command": "datsumi.setGroup",
+          "when": "view == datsumi.connections && viewItem =~ /^connection(\\.sqlite)?$/",
+          "group": "navigation@7"
+        },
+        {
+          "command": "datsumi.browseOnly",
+          "when": "view == datsumi.connections && viewItem =~ /^connection(\\.sqlite)?$/",
+          "group": "navigation@6"
         }
       ]
     },
     "viewsWelcome": [
       {
         "view": "datsumi.connections",
-        "contents": "Every database. One workspace.\n[Add Database Connection](command:datsumi.addConnection)\n[Getting Started](command:datsumi.gettingStarted)\n[Help and Privacy](command:datsumi.help)"
+        "contents": "[Explore a Sample Database](command:datsumi.exploreSample)\nEvery database. One workspace.\n[Add Database Connection](command:datsumi.addConnection)\n[Getting Started](command:datsumi.gettingStarted)\n[Help and Privacy](command:datsumi.help)"
       }
     ],
     "keybindings": [
@@ -688,14 +765,16 @@
           "datsumi.history.enabled": {
             "type": "boolean",
             "default": true,
-            "description": "Store executed query text locally in this workspace. Text may contain sensitive values; history can expire and is bounded by count and size settings. Use Clear Query History to delete it."
+            "description": "Store executed query text locally in this workspace. Text may contain sensitive values; history can expire and is bounded by count and size settings. Use Clear Query History to delete it.",
+            "scope": "application"
           },
           "datsumi.history.limit": {
             "type": "number",
             "default": 200,
             "minimum": 10,
             "maximum": 2000,
-            "description": "Number of recent executed statements to retain locally (favorites are retained separately)."
+            "description": "Number of recent executed statements to retain locally (favorites are retained separately).",
+            "scope": "application"
           },
           "datsumi.history.disabledConnections": {
             "type": "array",
@@ -710,14 +789,16 @@
             "default": 30,
             "markdownDescription": "Automatically remove history older than this many days, including favorites. Use 0 to keep entries until count/size limits or manual deletion.",
             "minimum": 0,
-            "maximum": 3650
+            "maximum": 3650,
+            "scope": "application"
           },
           "datsumi.history.maxStorageMiB": {
             "type": "integer",
             "default": 5,
             "markdownDescription": "Maximum serialized workspace history size, including favorites. Old entries are pruned to stay within this budget.",
             "minimum": 1,
-            "maximum": 25
+            "maximum": 25,
+            "scope": "application"
           },
           "datsumi.history.recordProduction": {
             "type": "boolean",
@@ -737,6 +818,20 @@
             "markdownDescription": "Delete stored edit drafts older than this many days.",
             "minimum": 1,
             "maximum": 30
+          },
+          "datsumi.history.includeErrors": {
+            "type": "boolean",
+            "default": false,
+            "scope": "application",
+            "description": "Include server error excerpts in unencrypted local history. Errors may contain sensitive data."
+          },
+          "datsumi.results.maxRetainedMiB": {
+            "type": "integer",
+            "default": 128,
+            "minimum": 8,
+            "maximum": 128,
+            "scope": "application",
+            "description": "Serialized result budget across tabs, in MiB. Reload the extension host after changing it. Live memory use can be higher."
           }
         }
       },
@@ -815,7 +910,7 @@
           {
             "id": "connect",
             "title": "Add a database connection",
-            "description": "Use the single **+** in the Connections sidebar. Choose a database, test the connection, and decide whether credentials stay in this session or use secure storage.\n[Add Connection](command:datsumi.addConnection)",
+            "description": "Try a sample with no credentials, or use **+** in the Connections sidebar. Choose a database, test the connection, and decide whether credentials stay in this session or use secure storage.\n[Explore Sample](command:datsumi.exploreSample)\n[Add Connection](command:datsumi.addConnection)",
             "completionEvents": [
               "onCommand:datsumi.addConnection"
             ]
@@ -851,7 +946,6 @@
     ]
   },
   "activationEvents": [
-    "onLanguage:json",
     "onLanguage:sql"
   ],
   "extensionKind": [
@@ -859,7 +953,7 @@
   ],
   "icon": "resources/datsumi.png",
   "engines": {
-    "vscode": "^1.138.0"
+    "vscode": "^1.104.0"
   },
   "capabilities": {
     "untrustedWorkspaces": {

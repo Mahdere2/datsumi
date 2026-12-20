@@ -91,6 +91,17 @@ INSERT INTO order_items VALUES(1,1,1),(2,1,1),(3,2,1);`);
   mkdirSync(output, { recursive: true });
   const capture = (name) => execFileSync("import", ["-window", matches[0], join(output, name)]);
   capture("query-results.png");
+  const frames = [];
+  const frame = (duration) => {
+    const file = join(output, "frame-" + frames.length + ".png");
+    execFileSync("import", ["-window", matches[0], "-resize", "1100x", file]);
+    frames.push("-delay", String(duration), file);
+  };
+  frame(420);
+  const grid = await cdp.find('Boolean(document.querySelector("[role=grid]"))');
+  await cdp.evaluate(grid, `document.querySelector("th button")?.click()`);
+  await delay(500);
+  frame(240);
   await vscode.commands.executeCommand("workbench.action.closePanel");
   await vscode.commands.executeCommand("datsumi.openTable", {
     connectionId: profile.id,
@@ -100,6 +111,7 @@ INSERT INTO order_items VALUES(1,1,1),(2,1,1),(3,2,1);`);
     const table = await cdp.find(
       'Boolean(document.querySelector("[role=grid]")) && !document.querySelector("[role=tablist]")',
     );
+    frame(300);
     await cdp.evaluate(
       table,
       `document.querySelector('td[data-row="0"][data-column="1"]').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`,
@@ -109,6 +121,7 @@ INSERT INTO order_items VALUES(1,1,1),(2,1,1),(3,2,1);`);
       table,
       `(()=>{ const input=document.querySelector('.inline-cell-editor');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'Alex Morgan — updated');input.dispatchEvent(new Event('input',{bubbles:true})); })()`,
     );
+    frame(230);
     await cdp.press(table, "Enter", "Enter", 13);
     await delay(200);
     await cdp.evaluate(
@@ -117,6 +130,7 @@ INSERT INTO order_items VALUES(1,1,1),(2,1,1),(3,2,1);`);
     );
     await delay(1200);
     capture("review-changes.png");
+    frame(450);
     await cdp.evaluate(
       table,
       `[...document.querySelectorAll('button')].find(button=>button.textContent.trim()==='Discard').click()`,
@@ -128,6 +142,16 @@ INSERT INTO order_items VALUES(1,1,1),(2,1,1),(3,2,1);`);
   await vscode.commands.executeCommand("notifications.clearAll");
   await delay(2500);
   capture("relationships.png");
+  frame(440);
+  execFileSync("convert", [
+    ...frames,
+    "-loop",
+    "0",
+    "-layers",
+    "Optimize",
+    join(output, "demo.gif"),
+  ]);
+  for (let i = 2; i < frames.length; i += 3) require("node:fs").unlinkSync(frames[i]);
   const original = new DatabaseSync(path, { readOnly: true });
   assert.equal(
     original.prepare("SELECT name FROM customers WHERE id=1").get().name,

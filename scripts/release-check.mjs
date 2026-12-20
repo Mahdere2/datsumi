@@ -7,6 +7,7 @@ import { join, resolve } from "node:path";
 
 import { verifiedDownload } from "./verified-download.mjs";
 const root = resolve(import.meta.dirname, "..");
+const linuxOnly = process.argv.includes("--linux-only");
 const allowDirty = process.argv.includes("--allow-dirty");
 const dirty = execFileSync("git", ["status", "--porcelain"], {
   cwd: root,
@@ -26,6 +27,7 @@ await mkdir(output, { recursive: true, mode: 0o700 });
 const report = {
   commit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
   dirty: Boolean(dirty),
+  platformAudit: linuxOnly ? "linux-only" : "all",
   localChecksPassed: false,
   publicationApproval: "not-recorded",
   artifact: null,
@@ -116,7 +118,7 @@ try {
   run("bun", ["run", "test:installed"]);
   run("bun", ["run", "test:minimum"]);
   run("bun", ["run", "test:ui"]);
-  run("bun", ["run", "platform:check"]);
+  run("bun", ["run", "platform:check", ...(linuxOnly ? ["--linux-only"] : [])]);
   run("bun", ["run", "benchmark:results"]);
   const artifactFile = `apps/extension/datsumi-${manifest.version}.vsix`;
   const payload = await readFile(join(root, artifactFile));

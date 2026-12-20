@@ -5,6 +5,7 @@ import type { ConnectionManager } from "../../connections/ConnectionManager";
 
 export interface ConnectionsTreeNode {
   readonly connectionId: string;
+  readonly group?: string;
   readonly resource?: DatabaseResource;
 }
 
@@ -16,6 +17,13 @@ export class ConnectionsTreeProvider
   constructor(private readonly connections: ConnectionManager) {}
 
   getTreeItem(node: ConnectionsTreeNode): vscode.TreeItem {
+    if (node.group) {
+      const folder = new vscode.TreeItem(node.group, vscode.TreeItemCollapsibleState.Collapsed);
+      folder.id = "group:" + node.group;
+      folder.contextValue = "connectionGroup";
+      folder.iconPath = new vscode.ThemeIcon("folder");
+      return folder;
+    }
     const profile = this.connections.get(node.connectionId);
     const resource = node.resource;
     const item = new vscode.TreeItem(
@@ -39,6 +47,8 @@ export class ConnectionsTreeProvider
           : profile.driverId
         : undefined);
     if (description !== undefined && !item.description) item.description = description;
+    if (!resource && this.connections.viewText("browseOnly:" + node.connectionId) === "yes")
+      item.description = String(item.description) + " · browse only";
     item.tooltip = resource
       ? `${resource.label}${resource.description ? ` · ${resource.description}` : ""}`
       : String(
@@ -54,12 +64,31 @@ export class ConnectionsTreeProvider
             ? "preview"
             : "table",
     );
+    if (!resource && this.connections.viewText("environment:" + node.connectionId) === "production")
+      item.iconPath = new vscode.ThemeIcon(
+        "warning",
+        new vscode.ThemeColor("list.warningForeground"),
+      );
     if (resource?.kind === "table" || resource?.kind === "view" || resource?.kind === "collection")
       item.command = { command: "datsumi.openTable", title: "Open Table", arguments: [node] };
     return item;
   }
   async getChildren(node?: ConnectionsTreeNode): Promise<ConnectionsTreeNode[]> {
-    if (!node) return this.connections.all().map((profile) => ({ connectionId: profile.id }));
+    if (!node || node.group) {
+      const folders = new Set<string>();
+      const entries: ConnectionsTreeNode[] = [];
+      for (const { id } of this.connections.all()) {
+        const group = this.connections.viewText("group:" + id);
+        if (group === (node?.group ?? "")) entries.push({ connectionId: id });
+        else if (group && !node) folders.add(group);
+      }
+      return [
+        ...Array.from(folders)
+          .sort()
+          .map((group) => ({ group, connectionId: "" })),
+        ...entries,
+      ];
+    }
     if (node.resource && !node.resource.hasChildren) return [];
     try {
       return (await this.connections.resources(node.connectionId, node.resource?.id))

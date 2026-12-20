@@ -14,6 +14,36 @@ import { Icon } from "./Icon";
 import { JsonInspector } from "./JsonInspector";
 type Table = Extract<NonNullable<WebviewResponse["result"]>, { kind: "table" }>;
 type Change = NonNullable<WebviewResponse["staged"]>[number];
+function ResultSearch({
+  initial,
+  disabled,
+  onSearch,
+}: {
+  initial: string;
+  disabled: boolean;
+  onSearch: (text: string) => void;
+}) {
+  const [text, setText] = useState(initial);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <input
+      type="search"
+      className="captured-search"
+      aria-label="Search captured results"
+      placeholder="Search captured rows…"
+      title="Searches captured rows only"
+      value={text}
+      disabled={disabled}
+      onChange={(event) => {
+        const value = event.target.value;
+        setText(value);
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => onSearch(value), 150);
+      }}
+    />
+  );
+}
 export function DataGrid({
   table,
   state,
@@ -569,20 +599,12 @@ export function DataGrid({
           </details>
         )}
         {state.activeResultId && (
-          <input
-            type="search"
-            className="captured-search"
-            aria-label="Search captured results"
-            placeholder="Search captured rows…"
-            title="Searches captured rows only"
-            value={state.search ?? ""}
+          <ResultSearch
+            key={state.activeResultId}
+            initial={state.search ?? ""}
             disabled={state.busy || changes.length > 0}
-            onChange={(event) =>
-              request({
-                type: "query/search",
-                resultId: state.activeResultId!,
-                text: event.target.value,
-              })
+            onSearch={(text) =>
+              request({ type: "query/search", resultId: state.activeResultId!, text })
             }
           />
         )}
@@ -1415,7 +1437,7 @@ export function DataGrid({
                     disabled={state.busy || changes.length > 0}
                     onClick={() => request({ type: "table/import" })}
                   >
-                    <Icon name="cloud-upload" /> Import CSV
+                    <Icon name="cloud-upload" /> Import CSV / JSON
                   </button>
                 </>
               )}

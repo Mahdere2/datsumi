@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { parseCsv, serializeResult } from "./serialization";
+import { parseJsonRows, parseCsv, serializeResult } from "./serialization";
 describe("CSV and captured-result interchange", () => {
   it("parses BOMs, quoted commas, embedded line breaks and escaped quotes", () => {
     expect(
@@ -30,4 +30,12 @@ describe("CSV and captured-result interchange", () => {
     });
     expect(parseCsv(serializeResult(table, "csv"))[1]?.[1]).toBe('a,"b"\nc');
   });
+});
+
+it("stages JSON scalar objects and refuses ambiguous values or unknown columns", () => {
+  expect(parseJsonRows('[{"id":1,"name":null}]', ["id", "name"])).toEqual([
+    { kind: "insert", values: { id: 1, name: null } },
+  ]);
+  for (const input of ['[{"id":9007199254740993}]', '[{"id":{}}]', '[{"other":1}]', "[]"])
+    expect(() => parseJsonRows(input, ["id"])).toThrow(/row|column/i);
 });

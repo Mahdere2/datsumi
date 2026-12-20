@@ -13,6 +13,9 @@ async function until(predicate) {
 
 exports.run = async () => {
   const extension = vscode.extensions.getExtension("philipp-manhart.datsumi");
+  await vscode.workspace
+    .getConfiguration("datsumi")
+    .update("history.enabled", false, vscode.ConfigurationTarget.Global);
   let provider;
   const originalRegister = vscode.window.registerWebviewViewProvider;
   vscode.window.registerWebviewViewProvider = (id, value, options) => {

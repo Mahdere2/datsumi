@@ -1,9 +1,9 @@
 {
-  "version": "1.138.0",
+  "version": "1.104.0",
   "linux-x64": {
-    "url": "https://vscode.download.prss.microsoft.com/dbazure/download/stable/7debcd0e2acdea1c52de81bf9ee1620444407dda/code-stable-x64-1789458585.tar.gz",
-    "sha256": "59fb0f88eab2fe2e3a053ac020e18fcb2b5c113d255e41c82d26302b675d580c",
-    "maxBytes": 344482658,
+    "url": "https://vscode.download.prss.microsoft.com/dbazure/download/stable/f220831ea2d946c0dcb0f3eaa480eb435a2c1260/code-stable-x64-1757487918.tar.gz",
+    "sha256": "0019db2e217c00a0a5b068e11dbff22b88c3dd3b7ccbf35d6f189c4a4a7e1dbb",
+    "maxBytes": 160739446,
     "timeoutMs": 420000
   }
 }

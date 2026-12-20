@@ -12,7 +12,7 @@ import * as vscode from "vscode";
 
 import type { ConnectionManager } from "../connections/ConnectionManager";
 import { saveEditDraft } from "../data/editDraft";
-import { exportPath, importCsv, saveResult } from "../data/files";
+import { exportPath, importRows, saveResult } from "../data/files";
 import { resultSettings, defaultPageSize } from "../settings";
 import type { DraftStore } from "./DraftStore";
 import { editingFeedback } from "./editingFeedback";
@@ -463,7 +463,7 @@ export class ResultsPanel implements vscode.Disposable {
       }
       case "table/import":
         if (info) {
-          const changes = await importCsv(info);
+          const changes = await importRows(info);
           if (changes)
             await this.handle({
               type: "table/changes",

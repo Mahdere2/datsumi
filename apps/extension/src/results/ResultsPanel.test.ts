@@ -11,7 +11,12 @@ const mock = vi.hoisted(() => ({
   confirm: vi.fn<() => Promise<string | undefined>>(async () => "Commit changes"),
 }));
 vi.mock("vscode", () => ({
-  workspace: { getConfiguration: () => ({ get: (_key: string, fallback: unknown) => fallback }) },
+  workspace: {
+    getConfiguration: () => ({
+      inspect: () => undefined,
+      get: (_key: string, fallback: unknown) => fallback,
+    }),
+  },
   env: { clipboard: { writeText: mock.clipboard } },
   EventEmitter: class {
     event = () => ({ dispose() {} });

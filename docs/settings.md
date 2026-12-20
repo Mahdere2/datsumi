@@ -12,7 +12,9 @@ Open **Settings**, search `@ext:philipp-manhart.datsumi`, or search `Datsumi`. S
 | `datsumi.sql.format.keywordCase`            | upper       | Upper, lower or preserved keyword case; literals remain unchanged.                                                                    |
 | `datsumi.sql.format.linesBetweenQueries`    | 1           | Blank lines between statements, 0–3.                                                                                                  |
 | `datsumi.sql.completion.enabled`            | true        | Datsumi keyword/schema completion. Other completion extensions are independent.                                                       |
-| `datsumi.history.enabled`                   | true        | Store query history locally, unencrypted.                                                                                             |
+| `datsumi.results.maxRetainedMiB`            | 128         | User-only serialized result budget across tabs, 8–128 MiB. Reload after changing. Live memory use can be higher.                      |
+| `datsumi.history.includeErrors`             | false       | Include potentially sensitive server error text in future history entries.                                                            |
+| `datsumi.history.enabled`                   | true        | Choose on first use. Stored queries are unencrypted. Use Run Query Without History for a single execution.                            |
 | `datsumi.history.limit`                     | 200         | Recent queries; favorites remain subject to age and byte limits.                                                                      |
 | `datsumi.history.retentionDays`             | 30          | Expire history, including favorites. Zero disables age expiry.                                                                        |
 | `datsumi.history.maxStorageMiB`             | 5           | Overall serialized history budget, including favorites.                                                                               |

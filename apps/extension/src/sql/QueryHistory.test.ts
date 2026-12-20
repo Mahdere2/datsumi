@@ -1,5 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
-const { pick, copy, save, config } = vi.hoisted(() => ({
+const { pick, copy, save, config, consent, warning, saveSetting } = vi.hoisted(() => ({
+  consent: vi.fn<() => Promise<string | undefined>>(),
+  warning: vi.fn<() => Promise<string | undefined>>(),
+  saveSetting: vi.fn<() => Promise<void>>(),
   pick: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   save: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
   copy: vi.fn<(text: string) => Promise<void>>(),
@@ -41,8 +44,10 @@ vi.mock("vscode", () => ({
       return this;
     }
   },
+  ConfigurationTarget: { Global: 1 },
   workspace: {
     getConfiguration: () => ({
+      update: saveSetting,
       inspect: (key: string) => ({ globalValue: config.overrides[key] }),
       get: (key: string, fallback: unknown) =>
         key in config.overrides
@@ -57,7 +62,8 @@ vi.mock("vscode", () => ({
   window: {
     showSaveDialog: save,
     showQuickPick: pick,
-    showWarningMessage: vi.fn<(text: string) => void>(),
+    showInformationMessage: consent,
+    showWarningMessage: warning,
   },
   env: { clipboard: { writeText: copy } },
 }));
@@ -81,6 +87,9 @@ function fixture() {
   return { history: new QueryHistory(context), update, context };
 }
 beforeEach(() => {
+  consent.mockReset();
+  warning.mockReset();
+  saveSetting.mockReset();
   pick.mockReset();
   copy.mockReset();
   config.enabled = true;
@@ -129,6 +138,7 @@ it("shows a live chronological sidebar across databases and preserves metadata a
   const changed = vi.fn<() => void>();
   provider.onDidChangeTreeData(changed);
   history.record("sqlite", "SELECT 1", 2, undefined, { rows: 1 });
+  config.overrides["history.includeErrors"] = true;
   history.record("duck", "SELECT * FROM missing", 7, "Not found", { status: "error" });
   const entries = provider.getChildren();
   expect(entries.map((entry) => entry.connectionId)).toEqual(["duck", "sqlite"]);
@@ -232,4 +242,44 @@ it("history Save as file validates database destinations instead of writing thro
   save.mockResolvedValueOnce({ scheme: "file", fsPath: "/tmp/datsumi-protected-history.sql" });
   await expect(history.pick("db", true)).rejects.toThrow("Protected database");
   expect(guard).toHaveBeenCalledOnce();
+});
+
+it("omits error text by default and respects a user history opt-out", () => {
+  const { history } = fixture();
+  history.record("db", "select 1", 5, "private error");
+  expect(history.all()[0]).toMatchObject({ status: "error", error: undefined });
+  config.overrides["history.enabled"] = false;
+  history.record("db", "private", 1);
+  expect(history.all()).toHaveLength(1);
+});
+
+it("never saves on dismissal and stores the first choice in user settings", async () => {
+  const { history } = fixture();
+  consent
+    .mockResolvedValueOnce(undefined)
+    .mockResolvedValueOnce("Disable history")
+    .mockResolvedValueOnce("Save history");
+  expect(await history.choosePrivacy("db")).toBe(false);
+  expect(saveSetting).not.toHaveBeenCalled();
+  expect(await history.choosePrivacy("db")).toBe(false);
+  expect(saveSetting).toHaveBeenCalledWith("history.enabled", false, 1);
+  expect(await history.choosePrivacy("db")).toBe(true);
+  expect(saveSetting).toHaveBeenLastCalledWith("history.enabled", true, 1);
+});
+it("requires a user opt-in and explicit confirmation for production history", async () => {
+  const { context } = fixture();
+  const history = new QueryHistory(context, () => ({
+    connectionName: "Prod",
+    driverId: "postgres",
+    environment: "production",
+  }));
+  config.overrides["history.enabled"] = true;
+  expect(await history.choosePrivacy("db")).toBe(false);
+  expect(warning).not.toHaveBeenCalled();
+  config.overrides["history.recordProduction"] = true;
+  warning.mockResolvedValueOnce("Keep private").mockResolvedValueOnce("Record production queries");
+  expect(await history.choosePrivacy("db")).toBe(false);
+  expect(await history.choosePrivacy("db")).toBe(true);
+  expect(await history.choosePrivacy("db")).toBe(true);
+  expect(warning).toHaveBeenCalledTimes(2);
 });

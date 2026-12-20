@@ -64,10 +64,9 @@ export class QueryHistory {
     if (before !== this.entries.length) void this.persist().catch(() => {});
   }
   private prune(): void {
-    const config = vscode.workspace.getConfiguration("datsumi");
-    const days = Math.max(0, Math.min(3650, config.get("history.retentionDays", 30)));
-    const budget = Math.max(1, Math.min(25, config.get("history.maxStorageMiB", 5))) * 1024 * 1024;
-    const count = Math.max(10, Math.min(2000, config.get("history.limit", 200)));
+    const days = Math.max(0, Math.min(3650, userSetting("history.retentionDays", 30)));
+    const budget = Math.max(1, Math.min(25, userSetting("history.maxStorageMiB", 5))) * 1024 * 1024;
+    const count = Math.max(10, Math.min(2000, userSetting("history.limit", 200)));
     let bytes = 2,
       recent = 0;
     this.entries = this.entries
@@ -86,6 +85,7 @@ export class QueryHistory {
     return this.entries.map((entry) => ({ ...entry }));
   }
   get(id: string): HistoryEntry | undefined {
+    this.prune();
     const entry = this.entries.find((e) => e.id === id);
     return entry ? { ...entry } : undefined;
   }
@@ -121,6 +121,49 @@ export class QueryHistory {
       .then(() => this.context.workspaceState.update("datsumi.history", snapshot));
     return this.pending;
   }
+  async choosePrivacy(connectionId: string): Promise<boolean> {
+    const settings = vscode.workspace.getConfiguration("datsumi");
+    if (
+      settings
+        .inspect<string[]>("history.disabledConnections")
+        ?.globalValue?.includes(connectionId) ||
+      settings.get<string[]>("history.disabledConnections", []).includes(connectionId) ||
+      !userSetting("history.enabled", true)
+    )
+      return false;
+    if (this.resolveConnection?.(connectionId)?.environment === "production") {
+      if (!userSetting("history.recordProduction", false)) return false;
+      if (!this.context.workspaceState.get("datsumi.productionHistoryConfirmed", false)) {
+        const answer = await vscode.window.showWarningMessage(
+          "Production history stores query text locally without encryption. Record production queries in this workspace?",
+          { modal: true },
+          "Record production queries",
+          "Keep private",
+        );
+        await this.context.workspaceState.update(
+          "datsumi.productionHistoryConfirmed",
+          answer === "Record production queries",
+        );
+        if (answer !== "Record production queries") return false;
+      }
+    }
+    if (settings.inspect<boolean>("history.enabled")?.globalValue === undefined) {
+      const answer = await vscode.window.showInformationMessage(
+        "Save query history as unencrypted text on the extension host? You can change this in User Settings.",
+        { modal: true },
+        "Save history",
+        "Disable history",
+      );
+      if (!answer) return false;
+      await settings.update(
+        "history.enabled",
+        answer === "Save history",
+        vscode.ConfigurationTarget.Global,
+      );
+      return answer === "Save history";
+    }
+    return true;
+  }
   record(
     connectionId: string,
     text: string,
@@ -137,16 +180,13 @@ export class QueryHistory {
     )
       return;
     if (
-      !config.get("history.enabled", true) ||
+      !userSetting("history.enabled", true) ||
+      config
+        .inspect<string[]>("history.disabledConnections")
+        ?.globalValue?.includes(connectionId) ||
       config.get<string[]>("history.disabledConnections", []).includes(connectionId)
     )
       return;
-    if (!this.context.workspaceState.get("datsumi.historyNoticeSeen", false)) {
-      void this.context.workspaceState.update("datsumi.historyNoticeSeen", true);
-      void vscode.window.showInformationMessage?.(
-        "Datsumi saves query history locally as unencrypted text. Configure History & Privacy settings to change retention or disable recording.",
-      );
-    }
     this.entries.unshift({
       id: randomUUID(),
       connectionId,
@@ -154,7 +194,7 @@ export class QueryHistory {
       text: text.slice(0, 100000),
       timestamp: Date.now(),
       durationMs,
-      error: error?.slice(0, 1000),
+      error: userSetting("history.includeErrors", false) ? error?.slice(0, 1000) : undefined,
       status: error ? "error" : "success",
       ...details,
     });

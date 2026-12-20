@@ -213,3 +213,19 @@ it("blocks staged retries after a disconnected write until an explicit disconnec
   expect(changeRows).toHaveBeenCalledTimes(2);
   await manager.dispose();
 });
+
+it("keeps browsing available while blocking query and mutation dispatch in browse-only mode", async () => {
+  const { manager, driver } = fixture();
+  const { id } = await manager.addSqlite("/tmp/browse.db", false);
+  vi.spyOn(manager, "viewText").mockImplementation((key) =>
+    key === "browseOnly:" + id ? "yes" : "",
+  );
+  await expect(manager.execute(id, { language: "sql", text: "SELECT 1" })).rejects.toThrow(
+    "Browse-only",
+  );
+  await expect(manager.changeRows(id, { resourceId: "t", changes: [] }, true)).rejects.toThrow(
+    "Browse-only",
+  );
+  expect(driver.execute).not.toHaveBeenCalled();
+  await expect(manager.resources(id)).resolves.toEqual([]);
+});

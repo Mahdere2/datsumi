@@ -234,3 +234,77 @@ it("bounds aggregate retained snapshots without dropping pinned results or repla
   store.complete(second, data);
   expect(store.copy(second, [0], false, "tsv")).toContain("20");
 });
+
+it("clamps stale page requests to filtered rows and invalidates search on sort", () => {
+  const store = new QueryResultsStore(),
+    id = store.begin("db", "db", "query");
+  store.complete(id, table(200));
+  store.search(id, "Row 199");
+  store.page(id, 100, 100);
+  expect(store.state().page).toMatchObject({ offset: 0, totalRows: 1 });
+  store.search(id, "Row 1");
+  store.sort(id, { column: 0, direction: "desc" });
+  expect(store.snapshot(id)?.rows[0]?.[0]).toBe(199);
+});
+it("copies updates by column order and preserves explicit nulls", () => {
+  const store = new QueryResultsStore(),
+    id = store.begin("db", "db", "query");
+  store.complete(id, table(2));
+  store.stage(id, [
+    { kind: "update", original: { name: "Row 1", id: 1 }, values: { name: null } },
+    { kind: "update", original: { name: "Row 2", id: 2 }, values: { name: "changed" } },
+  ]);
+  expect(JSON.parse(store.copy(id, [1, 0], false, "json")).rows).toEqual([
+    [null, 1],
+    ["changed", 2],
+  ]);
+});
+it("cancels copying between chunks", async () => {
+  const store = new QueryResultsStore(),
+    id = store.begin("db", "db", "query");
+  store.complete(id, table(1200));
+  let checks = 0;
+  await expect(store.copyAsync(id, [0], false, "tsv", () => ++checks > 1)).rejects.toThrow(
+    "cancelled",
+  );
+});
+
+it("uses the last search when a large scan is superseded", async () => {
+  const store = new QueryResultsStore(),
+    id = store.begin("db", "db", "query");
+  store.complete(id, table(15000));
+  await Promise.all([store.searchAsync(id, "Row 1"), store.searchAsync(id, "Row 15000")]);
+  expect(store.snapshot(id)?.rows).toEqual([[15000, "Row 15000"]]);
+});
+
+it("keeps inserts and deletes pending and matches both parts of a composite row", () => {
+  const store = new QueryResultsStore(),
+    id = store.begin("db", "db", "query");
+  store.complete(id, {
+    kind: "table",
+    columns: ["customer", "order", "amount"],
+    rows: [
+      [1, 1, 7],
+      [1, 2, 8],
+      [2, 2, 8],
+    ],
+  });
+  store.stage(id, [
+    { kind: "update", original: { amount: 8, order: 2, customer: 1 }, values: { amount: 9 } },
+    { kind: "delete", original: { customer: 1, order: 1, amount: 7 }, values: {} },
+    { kind: "insert", values: { customer: 3, order: 3, amount: 10 } },
+  ]);
+  expect(store.copy(id, [0, 1, 2], false, "tsv")).toBe("1\t1\t7\r\n1\t2\t9\r\n2\t2\t8");
+});
+it("recognizes plain PostgreSQL plans without reinterpreting arbitrary SELECTs", () => {
+  const store = new QueryResultsStore();
+  for (const sql of ["EXPLAIN SELECT 1", "SELECT 1"]) {
+    const id = store.begin("db", "db", sql);
+    store.complete(id, {
+      kind: "table",
+      columns: ["QUERY PLAN"],
+      rows: [["Result  (cost=0.00..0.01 rows=1 width=4)"]],
+    });
+    expect(store.state().mode).toBe(sql.startsWith("EXPLAIN") ? "plan" : undefined);
+  }
+});

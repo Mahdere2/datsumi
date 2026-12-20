@@ -396,11 +396,18 @@ export class ConnectionManager {
       driver.listResources ? driver.listResources(session, parentId) : [],
     );
   }
+  private requireQueries(id: string) {
+    if (this.viewText("browseOnly:" + id) === "yes")
+      throw new Error(
+        "Browse-only mode blocks queries and edits. Change it in connection settings.",
+      );
+  }
   async execute(
     id: string,
     request: QueryRequest,
     signal?: DriverCancellation,
   ): Promise<QueryResult> {
+    this.requireQueries(id);
     return this.operation(
       id,
       (driver, session) => driver.execute(session, request, signal),
@@ -470,6 +477,7 @@ export class ConnectionManager {
     action: (driver: DatabaseDriver, session: unknown) => Promise<T>,
     signal?: DriverCancellation,
   ): Promise<T> {
+    this.requireQueries(id);
     if (this.uncertainWrites.has(id))
       throw new Error(
         "Write outcome unknown. Disconnect, reconnect and inspect fresh rows before reviewing changes again.",
