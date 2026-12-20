@@ -9,6 +9,6 @@ Use [PUBLISHING.md](../PUBLISHING.md) for the complete first-publication workflo
 - For publication, make the intended GitHub source/docs public and verify private vulnerability reporting, then complete the separately bound maintainer attestation and `bun run publication:check`.
 - Upload the exact verified VSIX and tag its matching source commit.
 
-For development evidence use `--allow-dirty`; it never approves a clean release artifact. GitHub Actions provides additional checks. Publication still requires local release evidence.
+For development evidence use `--allow-dirty`; it never approves a clean release artifact. All release checks run locally. Use `--linux-only` to limit the platform archive audit to Linux.
 
 Cloud account exercises and extra native desktop/assistive-technology feedback are tracked in [TODO.md](../TODO.md). No local check can fabricate a Windows/macOS runtime result on Linux; the platform audit records source/contract and official binary integrity evidence explicitly.

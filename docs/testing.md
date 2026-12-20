@@ -2,7 +2,7 @@
 
 Run `bun run test:all` from the repository root for the complete suite. The SQL native suites run in separate core and extended groups, keeping each VS Code session focused. Tests use disposable databases and isolated VS Code profiles; they do not use saved connections or sample databases.
 
-GitHub Actions checks pull requests across three operating systems and runs the database and installed-package suites on a schedule, on version tags and on manual request. Maintainers run the release checks locally before publishing; a green unit-test run alone does not replace the database and native suites.
+Run validation on the local machine. Use `bun run check` during development and `DATSUMI_TEST_HEADLESS=1 bun run release:check --linux-only` for the full Linux release suite on a clean commit. No tests run on GitHub push, tags, pull requests or a hosted schedule.
 
 See [the publication follow-up](archive/publication-follow-up-2026-11-11.md) for implemented safety changes and remaining platform/provider acceptance checks; the original readiness review is historical evidence.
 

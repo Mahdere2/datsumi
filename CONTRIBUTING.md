@@ -16,7 +16,7 @@ Create disposable samples with `bun run sample:db`, `bun run sample:duckdb`, or 
 - `bun run test:nosql` / `bun run test:remote`: MongoDB/Redis and authenticated libSQL/Turso transport checks.
 - `DATSUMI_TEST_HEADLESS=1 bun run release:check`: full local release gates, secret/dependency scans, fresh installed/UI tests and distributable verification (no previous VSIX required). Requires a clean commit. For development evidence use `--allow-dirty`; that report cannot approve publication.
 
-See [testing](docs/testing.md), [support matrix](docs/support-matrix.md) and [release checklist](docs/release-checklist.md) for Docker, VS Code/display, credential-store and platform prerequisites. GitHub Actions checks pull requests on Linux, macOS and Windows. Weekly, manual and version-tag runs also test disposable databases and the minimum VS Code runtime. Maintainers still run the full release checks locally.
+See [testing](docs/testing.md), [support matrix](docs/support-matrix.md) and [release checklist](docs/release-checklist.md) for Docker, VS Code/display, credential-store and platform prerequisites. Run checks locally before submitting changes. The repository has no hosted CI workflow.
 
 ## Design and adapter contract
 

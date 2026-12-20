@@ -6,7 +6,6 @@
 [![Marketplace version](https://img.shields.io/visual-studio-marketplace/v/philipp-manhart.datsumi)](https://marketplace.visualstudio.com/items?itemName=philipp-manhart.datsumi)
 [![Installs](https://img.shields.io/visual-studio-marketplace/i/philipp-manhart.datsumi)](https://marketplace.visualstudio.com/items?itemName=philipp-manhart.datsumi)
 [![MIT](https://img.shields.io/badge/license-MIT-22863a)](https://github.com/Philipp-Manhart/datsumi/blob/main/LICENSE)
-[![Checks](https://github.com/Philipp-Manhart/datsumi/actions/workflows/checks.yml/badge.svg)](https://github.com/Philipp-Manhart/datsumi/actions/workflows/checks.yml)
 
 **12 database engines · All features free · No account, subscription or Datsumi usage analytics**
 
@@ -85,7 +84,7 @@ bun run check
 bun run --cwd apps/extension build
 ```
 
-Open this repository in VS Code and use **Debug Datsumi Extension** (F5). [CONTRIBUTING.md](CONTRIBUTING.md) explains the workspace, sample databases, testing, and adapter contract. [PUBLISHING.md](PUBLISHING.md) covers local validation and publishing; [TODO.md](TODO.md) tracks follow-up validation. No GitHub Actions are required.
+Open this repository in VS Code and use **Debug Datsumi Extension** (F5). [CONTRIBUTING.md](CONTRIBUTING.md) explains the workspace, sample databases, testing, and adapter contract. [PUBLISHING.md](PUBLISHING.md) covers local validation and publishing; [TODO.md](TODO.md) tracks follow-up validation. Validation runs locally.
 
 ## Help shape Datsumi
 

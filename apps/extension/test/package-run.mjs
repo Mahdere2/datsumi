@@ -130,13 +130,6 @@ async function launch(profile, test, phase, expected) {
       ...(uiOnly || screenshots
         ? [`--remote-debugging-port=${debugPort}`, "--remote-debugging-address=127.0.0.1"]
         : []),
-      // Only the isolated, synthetic workspace on a disposable hosted runner.
-      // The unpacked Electron build has no setuid sandbox helper on Ubuntu.
-      ...(process.env.RUNNER_ENVIRONMENT === "github-hosted" &&
-      process.platform === "linux" &&
-      process.env.DATSUMI_TEST_RUNTIME_LABEL === "minimum"
-        ? ["--no-sandbox", "--disable-gpu", "--verbose"]
-        : []),
       "--wait",
       "--new-window",
       "--disable-workspace-trust",
