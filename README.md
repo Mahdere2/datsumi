@@ -50,7 +50,9 @@ Use **View Relationships** from a connection or table to explore the schema. Fil
 2. Click **+ → Add Database Connection**. Choose a database file or enter server details, test the connection when available, and connect.
 3. Open a table to browse, or choose **New Query** and press **Ctrl+Enter** on Windows/Linux or **Cmd+Enter** on macOS.
 
-Results appear beside Terminal in the bottom panel. Query History is in the sidebar. **Datsumi: Getting Started** opens a short walkthrough; **Datsumi: Help and Privacy…** opens guides bundled with the extension, even offline.
+Results appear beside Terminal in the bottom panel. Press **Down Arrow** on the last row to move to the first cell of the next page when **Next** is available. **Shift+Down Arrow** extends the selection within the current page.
+
+Query History is in the sidebar. **Datsumi: Getting Started** opens a short walkthrough; **Datsumi: Help and Privacy…** opens guides bundled with the extension, even offline.
 
 Install Datsumi from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=philipp-manhart.datsumi), or install a `.vsix` from [GitHub Releases](https://github.com/Philipp-Manhart/datsumi/releases) through **Extensions → … → Install from VSIX…**.
 
