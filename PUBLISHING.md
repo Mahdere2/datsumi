@@ -25,7 +25,7 @@ git push origin v1.2.3
 tail -f test-results/publish-v1.2.3.log
 ```
 
-The local job waits for GitHub to confirm both refs, runs Linux-only release checks, verifies public documentation and private reporting, and creates a GitHub release. After checking the uploaded digest it submits the same VSIX through Marketplace publisher management. Microsoft validates the upload separately. Branch pushes, tag updates and deletions do not publish. No hosted CI runs. Remove the installed hook to disable automation.
+The local job waits for GitHub to confirm both refs, runs Linux-only release checks, verifies public documentation and private reporting, and creates a GitHub release. After checking the uploaded digest it opens a Chromium window and submits the same VSIX through Marketplace publisher management. Leave the desktop session running. Check a specific version without uploading with `node scripts/marketplace.mjs --status 1.2.3`. Microsoft validates the upload separately. Branch pushes, tag updates and deletions do not publish. No hosted CI runs. Remove the installed hook to disable automation.
 
 If checks fail before GitHub release creation, fix the local environment and retry with `node scripts/publish-tag.mjs v1.2.3 "$(git rev-parse HEAD)"` at that same clean commit. If a release exists, check the Marketplace dashboard for a pending upload before using **Update** with the exact GitHub VSIX. Expired sessions and changes to Microsoft's UI can require this manual step. Never move a published tag.
 
