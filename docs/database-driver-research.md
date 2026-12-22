@@ -28,7 +28,7 @@ Read directly from the npm registry's `/latest` endpoints during this review. Th
 | Package          | Observed version | Declared Node minimum                                     | Declared license      |
 | ---------------- | ---------------- | --------------------------------------------------------- | --------------------- |
 | pg               | 8.23.1           | 16                                                        | MIT                   |
-| mysql2           | 3.24.6           | 8                                                         | MIT                   |
+| mysql2           | 3.27.0           | 8                                                         | MIT                   |
 | mssql            | 12.7.13          | 18.19                                                     | MIT                   |
 | oracledb         | 26.0.0           | 14.17                                                     | Apache-2.0 OR UPL-1.0 |
 | mongodb          | 7.7.0            | 20.19                                                     | Apache-2.0            |
