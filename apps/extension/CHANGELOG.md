@@ -1,7 +1,8 @@
 # Changelog
 
-## 0.1.3 — 2026-12-22
+## 0.1.4 — 2026-12-22
 
+- Use verified TLS for MySQL 8 with caching_sha2_password. The driver now rejects unsafe key retrieval on unencrypted connections.
 - Update mysql2 to 3.27.0 and the development dependency parse5 to 8.1.1 to address security advisories.
 - Follow three new VS Code demos for sorting and filtering SQL results, reviewing an edit and tracing foreign keys.
 - Find setup instructions for the SQLite sample, supported databases and query privacy directly in the extension listing.
