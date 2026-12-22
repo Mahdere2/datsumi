@@ -2,6 +2,37 @@
 
 Datsumi is an MIT-licensed project. This workflow prepares a public release without previous-version upgrade prerequisites, GitHub Actions, or access to private cloud accounts.
 
+## Automatic releases on the maintainer’s Linux machine
+
+Only install the hook in a trusted checkout. It runs repository code with your account permissions. Review the listing, changelog, scripts and version before pushing a release tag. Keep the checkout clean and unchanged until the job finishes. Use the tools below plus a signed-in GitHub CLI, systemd user services and flock.
+
+```sh
+bun install --frozen-lockfile
+bunx playwright-core install chromium
+bun run marketplace:login
+# Check for an existing hook before installing
+test ! -e .git/hooks/pre-push && install -m 755 scripts/pre-push .git/hooks/pre-push
+```
+
+Sign in with the Marketplace owner account and select **Stay signed in** if offered. The window closes when Datsumi appears. The dedicated browser profile in ~/.local/share/datsumi-publisher holds the session. Keep it private. Repeat login if the session expires. Delete that profile to remove the local session.
+
+From clean main, a new stable version tag matching the extension manifest authorizes publication. For example, after committing the version and changelog for 1.2.3, run
+
+```sh
+git push origin main
+git tag -a v1.2.3 -m "Datsumi 1.2.3"
+git push origin v1.2.3
+tail -f test-results/publish-v1.2.3.log
+```
+
+The local job waits for GitHub to confirm both refs, runs Linux-only release checks, verifies public documentation and private reporting, and creates a GitHub release. After checking the uploaded digest it submits the same VSIX through Marketplace publisher management. Microsoft validates the upload separately. Branch pushes, tag updates and deletions do not publish. No hosted CI runs. Remove the installed hook to disable automation.
+
+If checks fail before GitHub release creation, fix the local environment and retry with `node scripts/publish-tag.mjs v1.2.3 "$(git rev-parse HEAD)"` at that same clean commit. If a release exists, check the Marketplace dashboard for a pending upload before using **Update** with the exact GitHub VSIX. Expired sessions and changes to Microsoft's UI can require this manual step. Never move a published tag.
+
+## Manual publishing
+
+Skip the hook when pushing a manually published tag with `git -c core.hooksPath=/dev/null push origin v1.2.3`. The manual approval record below is independent of the automated tag checks.
+
 ## 1. Validate a clean source commit
 
 Install Node.js 24+, the Bun version in package.json, Docker Compose, OpenSSL, Python 3, and desktop VS Code. Native UI checks need a display; on headless Linux, use Xvfb. See docs/testing.md for environment details.
@@ -45,6 +76,6 @@ Live cloud-account validation and extra native desktop/screen-reader feedback re
 
 The default package script creates a regular Marketplace release with no Preview label or pre-release channel flag. In publisher management choose **New extension → Visual Studio Code** for the first upload (or the existing extension's upload action afterward), and upload **apps/extension/datsumi-<version>.vsix** from the successful report. Confirm the regular release channel and the rendered README/images, then publish. Keep the checksum/report with the release. Do not rebuild between approval and upload.
 
-Create a source tag and GitHub release pointing to that same commit, and attach the identical VSIX/checksum plus validation report. The local scripts do not push, publish, create accounts, save publishing tokens, or alter repository visibility. A custom domain and publisher verification badge are optional; they are not prerequisites for publishing this extension.
+Create a source tag and GitHub release pointing to that same commit, and attach the identical VSIX/checksum plus validation report. The manual checks do not publish. A custom domain and publisher verification badge are optional; they are not prerequisites for publishing this extension.
 
 To publish a preview intentionally, use a distinct version, set the manifest Preview label, and package with `--pre-release`. Microsoft requires different version numbers for regular and pre-release uploads; an existing pre-release cannot be overwritten as a regular release with the same version.

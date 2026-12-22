@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile, readdir, mkdir, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 
+import { checkSource } from "./release-tag.mjs";
 const root = resolve(import.meta.dirname, "..");
 const directories = (await readdir(join(root, "test-results/release")).catch(() => []))
   .sort((a, b) => a.localeCompare(b))
@@ -66,7 +67,17 @@ if (!process.argv.includes("--offline")) {
     /* Remains explicitly pending, never an automatic approval. */
   }
 }
+const tagged = process.argv[2] === "--tag";
+if (tagged) checkSource(process.argv[3], head);
 const result = {
+  tagChecksPassed:
+    tagged &&
+    !report.dirty &&
+    checks.localChecksPassed &&
+    checks.commitMatches &&
+    checks.artifactMatches &&
+    checks.publicDocumentation &&
+    checks.privateSecurityReporting,
   commit: head,
   artifact: report.artifact,
   publicationApproved: Object.values(checks).every(Boolean),
@@ -79,4 +90,4 @@ await writeFile(
   JSON.stringify(result, null, 2) + "\n",
 );
 console.log(JSON.stringify(result, null, 2));
-if (!result.publicationApproved) process.exitCode = 1;
+if (!(tagged ? result.tagChecksPassed : result.publicationApproved)) process.exitCode = 1;

@@ -107,7 +107,12 @@ async function launch(profile, test, phase, expected) {
   await mkdir(join(directory, "user", "User"), { recursive: true });
   await writeFile(
     join(directory, "user", "User", "settings.json"),
-    JSON.stringify({ "datsumi.history.enabled": true }),
+    JSON.stringify({
+      "datsumi.history.enabled": true,
+      ...(screenshots
+        ? JSON.parse(await readFile(join(extension, "test", "demo-settings.json"), "utf8"))
+        : {}),
+    }),
   );
   // VS Code exposes a separate API object per extension. Stage ONLY test fixtures
   // under the installed target so provider instrumentation shares its API scope.

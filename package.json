@@ -25,6 +25,7 @@
     "format:check": "oxfmt --check .",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
+    "marketplace:login": "node scripts/marketplace.mjs",
     "package:extension": "bun run --cwd apps/extension package",
     "platform:check": "bun scripts/platform-audit.mjs",
     "publication:check": "node scripts/publication-check.mjs",
@@ -63,6 +64,7 @@
     "oxfmt": "^0.70.0",
     "oxlint": "^1.90.0",
     "oxlint-tsgolint": "^7.0.2005",
+    "playwright-core": "1.66.1",
     "turbo": "^2.11.10",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 — 2026-12-22
+
+- Follow three new VS Code demos for sorting and filtering SQL results, reviewing an edit and tracing foreign keys.
+- Find setup instructions for the SQLite sample, supported databases and query privacy directly in the extension listing.
+- Keep optional native SSH accelerators out of universal extension builds.
+
 ## 0.1.1 — 2026-12-20
 
 - Update database drivers and packaging dependencies to address security advisories.
