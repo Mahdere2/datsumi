@@ -1,9 +1,9 @@
 {
   "name": "datsumi",
   "displayName": "Datsumi — SQL & NoSQL Database Client",
-  "version": "0.1.1",
+  "version": "0.1.4",
   "private": true,
-  "description": "Free, open-source database client for PostgreSQL, MySQL, SQLite, MongoDB, Redis, DuckDB and more. Run SQL, edit data and explore schemas in VS Code.",
+  "description": "SQL editor and database explorer for PostgreSQL, MySQL, SQLite, DuckDB, MongoDB and Redis. Review edits, compare results and trace foreign keys. Free and open source.",
   "categories": [
     "Data Science",
     "Other",
@@ -11,11 +11,10 @@
   ],
   "keywords": [
     "clickhouse",
-    "data viewer",
     "database",
     "database client",
     "database explorer",
-    "database management",
+    "database viewer",
     "duckdb",
     "erd",
     "libsql",
@@ -25,11 +24,11 @@
     "mysql",
     "neon",
     "nosql",
-    "open source",
     "oracle",
     "postgres",
     "postgresql",
-    "query editor",
+    "query plan",
+    "query runner",
     "redis",
     "schema explorer",
     "sql",
@@ -37,6 +36,7 @@
     "sql editor",
     "sql server",
     "sqlite",
+    "sqlite viewer",
     "ssh tunnel",
     "supabase",
     "turso"
@@ -952,6 +952,10 @@
     "workspace"
   ],
   "icon": "resources/datsumi.png",
+  "galleryBanner": {
+    "color": "#101827",
+    "theme": "dark"
+  },
   "engines": {
     "vscode": "^1.104.0"
   },

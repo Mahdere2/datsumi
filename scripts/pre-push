@@ -1,0 +1,19 @@
+#!/bin/sh
+# Local opt-in. Never run release checks inside the Git transport.
+set -eu
+[ "$1" = origin ] || exit 0
+case "$2" in
+  git@github.com:Philipp-Manhart/datsumi.git|https://github.com/Philipp-Manhart/datsumi.git) ;;
+  *) exit 0 ;;
+esac
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+[ -f scripts/release-tag.mjs ] || exit 0
+tag=$(node scripts/release-tag.mjs)
+[ -n "$tag" ] || exit 0
+mkdir -p test-results
+log="$root/test-results/publish-$tag.log"
+systemd-run --user --collect --unit="datsumi-publish-$tag" --working-directory="$root" \
+  --setenv="PATH=$PATH" --property="StandardOutput=append:$log" --property=StandardError=inherit \
+  /usr/bin/flock -n "$root/test-results/publish.lock" "$(command -v node)" scripts/publish-tag.mjs "$tag" "$(git rev-parse HEAD)"
+echo "Queued local validation after GitHub confirms $tag. Log: $log" >&2

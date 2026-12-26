@@ -1,82 +1,66 @@
-<img src="resources/datsumi.png" width="80" height="80" alt="Datsumi">
+<img src="resources/datsumi.png" width="64" height="64" alt="Datsumi">
 
-# Datsumi — SQL & NoSQL Database Client
+# Run SQL and explore databases in VS Code
 
-**Explore databases, run queries and review data changes inside VS Code.** Connect to PostgreSQL, SQLite, MySQL, MongoDB, Redis, DuckDB and more.
+Open a SQLite file or connect to PostgreSQL, MySQL and nine other databases. Run a query with **Ctrl+Enter** (**Cmd+Enter** on macOS), compare result tabs and review the SQL behind a grid edit before you commit it.
 
-[Install for VS Code](https://marketplace.visualstudio.com/items?itemName=philipp-manhart.datsumi) · [Source code](https://github.com/Philipp-Manhart/datsumi) · [MIT license](https://github.com/Philipp-Manhart/datsumi/blob/main/LICENSE)
+[Source code](https://github.com/Philipp-Manhart/datsumi) · [Connection guide](https://github.com/Philipp-Manhart/datsumi/blob/main/docs/connection-troubleshooting.md) · [Report a bug](https://github.com/Philipp-Manhart/datsumi/issues)
 
-**12 database engines · All features free · No account, subscription or Datsumi usage analytics**
+**Free under the MIT license.** All features are included. No account, subscription or Datsumi usage tracking.
 
-Try **Datsumi: Explore a Sample Database** from the Command Palette in a trusted workspace. Press **Ctrl+Enter** (**Cmd+Enter** on macOS) to see revenue by customer. The sample uses a local SQLite file and needs no server or credentials.
+![Sort customer revenue and filter the SQL results by region in VS Code](media/demo.gif)
 
-![Query results, staged edits, SQL review and relationships in VS Code](media/demo.gif)
+## Try a SQLite database in under a minute
 
-## SQL, documents, and keys
+1. Open a trusted workspace in desktop VS Code 1.104 or later.
+2. Run **Datsumi: Explore a Sample Database** from the Command Palette. Datsumi creates a local SQLite file and opens a query that joins customers and orders.
+3. Press **Ctrl+Enter** or **Cmd+Enter**. Sort by revenue, search for a region, then pin the result to compare it with your next query.
 
-**Relational:** SQLite · DuckDB · PostgreSQL · MySQL · MariaDB · SQL Server · Oracle · ClickHouse · libSQL · Turso.
+To use your own data, open **Datsumi → + → Add Database Connection**. Choose a database file or enter your server details. [Troubleshoot a connection](https://github.com/Philipp-Manhart/datsumi/blob/main/docs/connection-troubleshooting.md).
 
-**Documents and keys:** MongoDB · Redis.
+## Supported databases
 
-Neon and Supabase connection presets reuse PostgreSQL support. Capabilities and authentication modes vary by engine and deployment; see the [support matrix](https://github.com/Philipp-Manhart/datsumi/blob/main/docs/support-matrix.md).
+| What you work with         | Database engines                                                     |
+| -------------------------- | -------------------------------------------------------------------- |
+| Local files and analytics  | SQLite, DuckDB                                                       |
+| SQL servers and warehouses | PostgreSQL, MySQL, MariaDB, Microsoft SQL Server, Oracle, ClickHouse |
+| Remote SQLite              | libSQL, Turso                                                        |
+| Documents and keys         | MongoDB, Redis                                                       |
 
-## Your everyday database tools
+Neon and Supabase use PostgreSQL connection presets. Check [driver capabilities and authentication options](https://github.com/Philipp-Manhart/datsumi/blob/main/docs/support-matrix.md) for your deployment. DuckDB downloads a verified native package on first use.
 
-- **Write SQL in your editor.** Connection-aware table and column suggestions, keyword completion, formatting, query plans, and Ctrl/Cmd+Enter to run.
-- **Keep results within reach.** A bottom results panel with multiple tabs, pinning, names, sorting, paging, search, column controls, and record/JSON inspectors.
-- **Copy straight into a spreadsheet.** Ctrl/Cmd+A → Ctrl/Cmd+C copies data across result pages as clean TSV. Add Shift to A for column names. UI labels, types, and statistics stay out of the clipboard.
-- **Review before you write.** Stage several SQL cell/row edits, inspect the generated SQL, then explicitly commit. Supported transactional batches use conflict detection; document/key changes have their own review workflow.
-- **See how tables connect.** Explore declared foreign keys in a relationship diagram, rearrange tables, and jump into their data.
-- **Pick up where you left off.** Find queries by database in the sidebar's Query History, save favorites, and reopen SQL without executing it.
-- **Keep queries organized.** Move connections into groups, save selected SQL or JSON to a named collection, or run a query without adding it to history.
-- **Compare schemas.** Select two relational connections to compare tables, column types and primary keys in the VS Code diff editor.
+## Write SQL and compare query results
 
-![Query results in the VS Code panel](media/query-results.png)
+Get table and column suggestions from the active connection, format SQL and inspect SQLite or PostgreSQL query plans. Search captured rows, open the JSON inspector or compare two result tabs. In the grid, **Ctrl/Cmd+A** then **Ctrl/Cmd+C** copies all captured pages as TSV. Use **Ctrl/Cmd+Shift+A** to include headers.
 
-## Changes you can review
+Press **Down Arrow** on the last row to move to the first cell of the next page when **Next** is available. **Shift+Down Arrow** extends the selection within the current page.
 
-Import CSV or a JSON array of flat objects into an editable table, or change individual cells. Stage your changes, choose **Review SQL**, then **Commit changes** and confirm. Views, keyless tables, ambiguous query results, and unsupported targets explain why editing is unavailable. ClickHouse grids are read-only.
+[See the SQL editor and results grid](media/query-results.png)
 
-![Review staged changes before committing them](media/review-changes.png)
+## Edit table rows and review the SQL
 
-## Relationships, at a glance
+Change a customer name, then choose **Review SQL** to inspect the generated update. Check the original values and the row identifier before you choose **Commit changes**. You can discard the draft without changing the database.
 
-Use **View Relationships** from a connection or table to explore the schema. Filter to a table, follow declared foreign keys, and browse the connected data.
+![Edit a customer name and inspect the generated SQL UPDATE before committing](media/review-edits.gif)
 
-![Table relationships inside VS Code](media/relationships.png)
+[Open the SQL review screenshot](media/review-changes.png) · [Read about editable tables and driver limits](https://github.com/Philipp-Manhart/datsumi/blob/main/docs/support-matrix.md)
 
-## Get started
+Import CSV or a JSON array of flat objects into an editable table. Views, keyless tables and ClickHouse grids stay read-only. MongoDB and Redis use separate review steps.
 
-1. Install Datsumi, then open its icon in the Activity Bar.
-2. Click **+ → Add Database Connection**. Choose a database file or enter server details, test the connection when available, and connect.
-3. Open a table to browse, or choose **New Query** and press **Ctrl+Enter** on Windows/Linux or **Cmd+Enter** on macOS.
+## Explore foreign keys with a schema diagram
 
-Results appear beside Terminal in the bottom panel. Press **Down Arrow** on the last row to move to the first cell of the next page when **Next** is available. **Shift+Down Arrow** extends the selection within the current page.
+Choose **View Relationships** to see how tables connect. Search for a table, focus on its neighbors and open the rows behind a relationship. Use **Compare Database Schemas** to see column and key differences across two connections.
 
-Query History is in the sidebar. **Datsumi: Getting Started** opens a short walkthrough; **Datsumi: Help and Privacy…** opens guides bundled with the extension, even offline.
+![Find the customers table in a VS Code entity relationship diagram and follow the foreign key to orders](media/relationships.gif)
 
-Install Datsumi from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=philipp-manhart.datsumi), or install a `.vsix` from [GitHub Releases](https://github.com/Philipp-Manhart/datsumi/releases) through **Extensions → … → Install from VSIX…**.
+[View the full schema diagram](media/relationships.png)
 
-## Fits your workspace
+## Credentials and query privacy
 
-Datsumi is built for desktop VS Code on **Windows, macOS, and Linux**, including remote extension hosts. Use VS Code **1.104.0 or newer** in a trusted workspace. End users do not need npm, a compiler, or a separate Node installation. JavaScript drivers are bundled; DuckDB downloads a verified native package for your platform on first use.
+- Keep credentials in memory or save them with VS Code SecretStorage. SSH tunnels support key or agent authentication and host-key verification.
+- Choose whether to save local, unencrypted query history. **Run Query Without History** skips a single entry. Saved collections are separate. With Remote SSH, WSL or containers, local data lives on the extension host.
+- **Browse-Only Mode** blocks queries and edits in Datsumi. Use a read-only database account to enforce permissions on the server.
 
-Choose compact or comfortable rows, page sizes, type labels, NULL display, SQL formatting, and history retention in Settings: **`@ext:philipp-manhart.datsumi`**. Your existing default SQL formatter is preserved; use **Format SQL** directly or explicitly select Datsumi as your formatter.
+[Privacy and network behavior](https://github.com/Philipp-Manhart/datsumi/blob/main/PRIVACY.md) · [Settings](https://github.com/Philipp-Manhart/datsumi/blob/main/docs/settings.md) · [Security reporting](https://github.com/Philipp-Manhart/datsumi/blob/main/SECURITY.md)
 
-## Your connections and data
-
-Credentials can stay in session memory or use VS Code SecretStorage. SSH tunneling supports key/agent authentication and host-key verification; supported secure database transports verify TLS by default. Datsumi has no application analytics backend or account service.
-
-Query history is unencrypted on the extension host. Choose whether to keep it on first use, or use **Run Query Without History**. Persisted edit-draft recovery is optional and off by default. Exact clipboard copying has explicit memory limits; incomplete captures are refused rather than silently copied. Use filtered-table export for larger transfers, or spreadsheet-safe CSV for untrusted formula-like text.
-
-Enable **Toggle Browse-Only Mode** to block query execution and edits in Datsumi while retaining table browsing. Server permissions remain unchanged. Use a database-enforced read-only account when writes must be prohibited. [Privacy details](https://github.com/Philipp-Manhart/datsumi/blob/main/PRIVACY.md).
-
-## Open source, with everything included
-
-Datsumi's source is [MIT-licensed](https://github.com/Philipp-Manhart/datsumi/blob/main/LICENSE). There is one edition: no feature unlocks or paid Pro tier. Dependencies retain their own licenses and notices.
-
-[Source & contributions](https://github.com/Philipp-Manhart/datsumi) · [Report a bug](https://github.com/Philipp-Manhart/datsumi/issues) · [Settings](https://github.com/Philipp-Manhart/datsumi/blob/main/docs/settings.md) · [Connection help](https://github.com/Philipp-Manhart/datsumi/blob/main/docs/connection-troubleshooting.md) · [Security reporting](https://github.com/Philipp-Manhart/datsumi/blob/main/SECURITY.md)
-
-## Help shape Datsumi
-
-[Ask a question](https://github.com/Philipp-Manhart/datsumi/discussions) · [Find a first issue](https://github.com/Philipp-Manhart/datsumi/issues?q=is%3Aopen+label%3A%22good+first+issue%22) · [Read the roadmap](https://github.com/Philipp-Manhart/datsumi/blob/main/docs/roadmap.md)
+[Ask a question](https://github.com/Philipp-Manhart/datsumi/discussions) · [Contribute to Datsumi](https://github.com/Philipp-Manhart/datsumi/blob/main/CONTRIBUTING.md)

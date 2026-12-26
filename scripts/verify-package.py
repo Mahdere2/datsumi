@@ -34,13 +34,17 @@ with zipfile.ZipFile(path) as archive:
     repository_path = repository['url'].removeprefix('https://github.com/').removesuffix('.git')
     image_base = 'https://raw.githubusercontent.com/' + repository_path + '/main/' + repository['directory'].strip('/') + '/'
     required_images = {'resources/datsumi.png', 'media/query-results.png', 'media/review-changes.png',
-                       'media/relationships.png', 'media/demo.gif'}
+                       'media/relationships.png', 'media/demo.gif', 'media/review-edits.gif', 'media/relationships.gif'}
+    # Full-resolution stills are links alongside each inline recording.
+    image_urls += re.findall(r'(?<!!)\[[^\]]+\]\((https://github.com/[^)\s]+/media/[^)\s]+\.png)\)', readme)
+    blob_base = 'https://github.com/' + repository_path + '/blob/main/' + repository['directory'].strip('/') + '/'
+    image_urls = [url.replace(blob_base, image_base, 1) for url in image_urls]
     assert {image_base + name for name in required_images} <= set(image_urls), 'Missing Marketplace media'
     for image_url in image_urls:
         assert image_url.startswith(image_base), 'README image points outside the extension directory: ' + image_url
         asset = 'extension/' + image_url.removeprefix(image_base)
         assert asset in names, 'README image does not match a bundled asset: ' + image_url
-        if asset == 'extension/media/demo.gif':
+        if asset.endswith('.gif') and asset.removeprefix('extension/') in required_images:
             demo = archive.read(asset)
             assert demo.startswith(b'GIF89a') and demo.endswith(b';') and len(demo) < 1024 * 1024, 'Invalid demo'
             continue

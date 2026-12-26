@@ -1,0 +1,64 @@
+{
+  "workbench.colorTheme": "Default Dark Modern",
+  "window.zoomLevel": 1,
+  "window.commandCenter": false,
+  "workbench.startupEditor": "none",
+  "workbench.tips.enabled": false,
+  "workbench.editor.enablePreview": false,
+  "workbench.statusBar.visible": false,
+  "window.menuBarVisibility": "hidden",
+  "chat.disableAIFeatures": true,
+  "editor.minimap.enabled": false,
+  "editor.fontFamily": "'JetBrainsMono NF', 'DejaVu Sans Mono', monospace",
+  "editor.fontSize": 17,
+  "editor.lineHeight": 25,
+  "editor.padding.top": 12,
+  "editor.renderLineHighlight": "none",
+  "editor.cursorBlinking": "solid",
+  "breadcrumbs.enabled": false,
+  "workbench.colorCustomizations": {
+    "editor.background": "#101827",
+    "editor.foreground": "#e6edf9",
+    "editorLineNumber.foreground": "#536681",
+    "sideBar.background": "#0b1321",
+    "sideBarSectionHeader.background": "#111e31",
+    "activityBar.background": "#0b1321",
+    "panel.background": "#101827",
+    "editorGroupHeader.tabsBackground": "#0b1321",
+    "tab.activeBackground": "#101827",
+    "tab.inactiveBackground": "#0b1321",
+    "titleBar.activeBackground": "#0b1321",
+    "titleBar.inactiveBackground": "#0b1321",
+    "tab.activeBorderTop": "#62e2bf",
+    "activityBar.activeBorder": "#62e2bf",
+    "panelTitle.activeBorder": "#62e2bf",
+    "focusBorder": "#53c7af",
+    "button.background": "#69e3c1",
+    "button.foreground": "#0a1a21",
+    "button.hoverBackground": "#9cecd5",
+    "button.secondaryBackground": "#23324a",
+    "input.background": "#19263c",
+    "list.activeSelectionBackground": "#184859",
+    "list.inactiveSelectionBackground": "#20354e",
+    "list.hoverBackground": "#1c2b43",
+    "textLink.foreground": "#75e4c4",
+    "foreground": "#d4dff2"
+  },
+  "editor.tokenColorCustomizations": {
+    "keywords": "#c1a6ff",
+    "functions": "#72dfcb",
+    "strings": "#ffc58d",
+    "numbers": "#ffae84",
+    "comments": "#7fa0bd",
+    "textMateRules": [
+      {
+        "scope": ["keyword.other.sql", "keyword.control.sql", "storage.type.sql"],
+        "settings": { "foreground": "#c4a4ff", "fontStyle": "bold" }
+      },
+      {
+        "scope": ["support.function.sql", "support.function.aggregate.sql"],
+        "settings": { "foreground": "#64e8c2" }
+      }
+    ]
+  }
+}

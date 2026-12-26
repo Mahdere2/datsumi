@@ -30,8 +30,8 @@ for (const id of ["postgres", "mysql", "mariadb", "mssql", "clickhouse", "oracle
           database: id === "oracle" ? "FREEPDB1" : id === "mssql" ? "master" : "datsumi",
           username: id === "mssql" ? "sa" : "datsumi",
           password,
-          tls: "disable",
-          ca: "",
+          tls: id === "mysql" ? "verify" : "disable",
+          ca: id === "mysql" ? process.env.DATSUMI_TEST_CA! : "",
           readOnly: false,
         };
         const deadline = Date.now() + 180000;
